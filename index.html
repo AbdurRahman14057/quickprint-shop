@@ -10,6 +10,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- QRCode.js Library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- PDF.js Library for Rendering PDF Pages -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+    </script>
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     
@@ -375,7 +382,7 @@
                             <span class="text-[10px] font-bold text-slate-400">Standard</span>
                         </div>
                         <div class="font-bold text-xs text-slate-900">A4 Document</div>
-                        <div class="text-[11px] text-slate-500">Notes, Forms, Certificates</div>
+                        <div class="text-[11px] text-slate-500">PDF, Notes, Forms, Certificates</div>
                     </button>
 
                     <!-- Option 3: Passport Photo -->
@@ -436,13 +443,13 @@
                 <!-- General Document Upload Box (Hidden when Aadhaar is selected) -->
                 <div id="general-upload-box" class="hidden">
                     <label class="border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-xl p-6 text-center cursor-pointer transition-all bg-slate-50 hover:bg-indigo-50/30 flex flex-col items-center justify-center min-h-[140px]">
-                        <input type="file" id="file-general" accept="image/*,.pdf,.doc,.docx" class="hidden" onchange="handleFileSelect(event, 'general')">
+                        <input type="file" id="file-general" accept="image/*,application/pdf,.pdf" class="hidden" onchange="handleFileSelect(event, 'general')">
                         <div id="general-file-info" class="flex flex-col items-center">
                             <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mb-2">
                                 <i data-lucide="upload-cloud" class="w-6 h-6"></i>
                             </div>
-                            <span class="text-sm font-bold text-slate-800">File ya Photo Select Karein</span>
-                            <span class="text-xs text-slate-500 mt-1">Supports PDF, JPG, PNG, Word</span>
+                            <span class="text-sm font-bold text-slate-800">PDF ya Photo Select Karein</span>
+                            <span class="text-xs text-slate-500 mt-1">Supports Multi-page PDF, JPG, PNG</span>
                         </div>
                     </label>
                 </div>
@@ -509,8 +516,8 @@
         <!-- Sticky Bottom Submit Bar -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-lg p-4 flex items-center justify-between">
             <div>
-                <span class="text-[11px] font-medium text-slate-500 block">Estimated Charge</span>
-                <span id="cust-price-estimate" class="text-xl font-extrabold text-indigo-600">₹10</span>
+                <span class="text-[11px] font-medium text-slate-500 block">Estimated Charge <span id="cust-page-count-label" class="text-indigo-600 font-bold"></span></span>
+                <span id="cust-price-estimate" class="text-xl font-extrabold text-indigo-600">₹33</span>
             </div>
             <button type="button" id="btn-submit-job" onclick="submitPrintJob()" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold px-6 py-3 rounded-xl shadow-md shadow-indigo-200 transition-all flex items-center gap-2 text-sm">
                 <i data-lucide="send" class="w-4 h-4"></i>
@@ -557,7 +564,7 @@
 
             <div class="p-6 max-h-[70vh] overflow-y-auto bg-slate-100 flex flex-col items-center">
                 <!-- Simulated Paper Sheet Preview -->
-                <div id="modal-paper-canvas" class="bg-white shadow-md border border-slate-300 p-6 rounded-sm flex flex-col items-center justify-center transition-all">
+                <div id="modal-paper-canvas" class="bg-white shadow-md border border-slate-300 p-6 rounded-sm flex flex-col items-center justify-center transition-all w-full">
                     <!-- Dynamic content injected via JS -->
                 </div>
                 <div id="modal-job-meta" class="mt-4 text-xs text-slate-600 font-medium text-center"></div>
@@ -679,11 +686,12 @@
             front: null,
             back: null,
             general: null,
+            pdfPages: [],
+            pageCount: 1,
             generalName: ''
         };
 
         // Firebase Setup (with graceful fallback to in-memory sync if offline)
-        // TIP: Paste your Firebase config object here instead of null to make Cloud Sync permanent on GitHub!
         const DEFAULT_CLOUD_CONFIG = {"apiKey":"AIzaSyAgC0E5muoSkAmA4JrMhLC13IuscZKf2nc","authDomain":"quickprintshop-eef19.firebaseapp.com","projectId":"quickprintshop-eef19","storageBucket":"quickprintshop-eef19.firebasestorage.app","messagingSenderId":"564608118871","appId":"1:564608118871:web:d7ae912ae5875cd0a13312","measurementId":"G-DG8KQ83NY0"};
 
         let db = null;
@@ -694,7 +702,6 @@
 
         function parseConfigString(raw) {
             if (!raw) return null;
-            // Smart key-value extractor: works even if user pastes the full Firebase SDK snippet!
             const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId'];
             const extracted = {};
             for (const key of keys) {
@@ -711,7 +718,6 @@
         }
 
         function resolveCloudConfig() {
-            // 1. Check URL query parameter (?cfg=...) passed via QR code!
             const params = new URLSearchParams(window.location.search);
             const urlCfg = params.get('cfg');
             if (urlCfg) {
@@ -725,7 +731,6 @@
                     console.warn("Failed to parse URL cloud config:", e);
                 }
             }
-            // 2. Check sessionStorage
             try {
                 const saved = sessionStorage.getItem('qp_cloud_cfg');
                 if (saved) {
@@ -733,11 +738,9 @@
                     if (parsed && parsed.apiKey && parsed.projectId) return parsed;
                 }
             } catch (_) {}
-            // 3. Check permanent hardcoded config (for GitHub Pages)
             if (DEFAULT_CLOUD_CONFIG && DEFAULT_CLOUD_CONFIG.apiKey && DEFAULT_CLOUD_CONFIG.projectId) {
                 return DEFAULT_CLOUD_CONFIG;
             }
-            // 4. Check environment variable
             if (typeof __firebase_config !== 'undefined' && __firebase_config) {
                 return JSON.parse(__firebase_config);
             }
@@ -880,7 +883,6 @@
         function getCustomerPortalUrl() {
             let baseUrl = customPublicBaseUrl.trim();
             if (!baseUrl) {
-                // Handle iframe / srcdoc / blob URLs gracefully
                 const loc = window.location;
                 if (loc.href.startsWith('http://') || loc.href.startsWith('https://')) {
                     baseUrl = loc.href.split('?')[0].split('#')[0];
@@ -892,7 +894,6 @@
             }
             const separator = baseUrl.includes('?') ? '&' : '?';
             let fullUrl = `${baseUrl}${separator}mode=customer&shop=SHOP-8824`;
-            // Embed compact cloud config into QR link so any customer phone connects automatically!
             if (activeFirebaseConfig && activeFirebaseConfig.apiKey && activeFirebaseConfig.projectId) {
                 const minimalCfg = {
                     apiKey: activeFirebaseConfig.apiKey,
@@ -964,7 +965,6 @@
                 });
                 updated.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
                 
-                // Check if new pending job arrived while auto-print is ON
                 if (autoPrintEnabled && currentMode === 'shop') {
                     const newPending = updated.find(j => j.status === 'pending' && !jobsList.some(old => old.id === j.id));
                     if (newPending) {
@@ -982,7 +982,6 @@
             });
         }
 
-        // Check URL params on load (If scanned via phone, open Customer View directly & hide Admin controls)
         window.addEventListener('DOMContentLoaded', () => {
             try {
                 const savedPin = sessionStorage.getItem('qp_admin_pin');
@@ -1048,7 +1047,6 @@
             }
         };
 
-        // Expose functions globally for HTML onclick handlers
         window.switchMode = function(mode) {
             if (mode === 'shop' && isQrCustomerSession && !isAdminUnlocked) {
                 requestShopMode();
@@ -1104,7 +1102,6 @@
             showToast("Customer Portal Link Copied!", "success");
         };
 
-        // Customer UI: Select Size Preset
         window.selectPrintSize = function(size) {
             selectedSize = size;
             document.querySelectorAll('.size-card').forEach(card => {
@@ -1170,7 +1167,13 @@
             if (paper === 'glossy') paperAddon = 10;
             if (paper === 'pvc') paperAddon = 30;
 
-            const total = (baseRate * copiesCount) + paperAddon;
+            const pages = (selectedSize !== 'aadhaar' && selectedSize !== 'passport') ? (uploadedFiles.pageCount || 1) : 1;
+            const pageLabel = document.getElementById('cust-page-count-label');
+            if (pageLabel) {
+                pageLabel.textContent = pages > 1 ? `(${pages} Pages)` : '';
+            }
+
+            const total = (baseRate * pages * copiesCount) + paperAddon;
             document.getElementById('cust-price-estimate').textContent = `₹${total}`;
             return total;
         };
@@ -1205,6 +1208,34 @@
             });
         }
 
+        // Render PDF pages into lightweight JPEG images so they print cleanly & fit Firestore 1MB limit
+        async function extractPdfPagesAsImages(file) {
+            if (!window.pdfjsLib) {
+                throw new Error("PDF engine not loaded");
+            }
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const totalPages = pdf.numPages;
+            // Adaptive compression & scale so multi-page PDFs stay well under Firestore's 1MB document limit
+            const maxPagesToRender = Math.min(totalPages, 12);
+            const scale = totalPages > 4 ? 1.15 : 1.45;
+            const quality = totalPages > 4 ? 0.62 : 0.78;
+            const pageImages = [];
+
+            for (let pageNum = 1; pageNum <= maxPagesToRender; pageNum++) {
+                const page = await pdf.getPage(pageNum);
+                const viewport = page.getViewport({ scale });
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+
+                await page.render({ canvasContext: ctx, viewport }).promise;
+                pageImages.push(canvas.toDataURL('image/jpeg', quality));
+            }
+            return { pageImages, totalPages };
+        }
+
         window.handleFileSelect = async function(event, slot) {
             const file = event.target.files[0];
             if (!file) return;
@@ -1219,18 +1250,66 @@
                 placeEl.classList.add('hidden');
             } else {
                 uploadedFiles.generalName = file.name;
-                const compressed = await compressImage(file, 900);
-                uploadedFiles.general = compressed;
-                
+                uploadedFiles.general = null;
+                uploadedFiles.pdfPages = [];
+                uploadedFiles.pageCount = 1;
+
                 const infoEl = document.getElementById('general-file-info');
-                infoEl.innerHTML = `
-                    <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-2">
-                        <i data-lucide="file-check" class="w-6 h-6"></i>
-                    </div>
-                    <span class="text-sm font-bold text-slate-800 break-all px-2">${file.name}</span>
-                    <span class="text-xs text-emerald-600 font-semibold mt-1">Ready to print! Tap to change</span>
-                `;
-                lucide.createIcons();
+                const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+
+                if (isPdf) {
+                    infoEl.innerHTML = `
+                        <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mb-2 animate-pulse">
+                            <i data-lucide="loader" class="w-6 h-6"></i>
+                        </div>
+                        <span class="text-sm font-bold text-slate-800 break-all px-2">${escapeHtml(file.name)}</span>
+                        <span class="text-xs text-amber-700 font-semibold mt-1">PDF pages process ho rahe hain, kripya rukhein...</span>
+                    `;
+                    lucide.createIcons();
+
+                    try {
+                        const { pageImages, totalPages } = await extractPdfPagesAsImages(file);
+                        uploadedFiles.pdfPages = pageImages;
+                        uploadedFiles.general = pageImages[0] || null;
+                        uploadedFiles.pageCount = pageImages.length;
+
+                        const limitNote = totalPages > 12 ? ` (First 12 of ${totalPages} pages ready)` : ` (${pageImages.length} ${pageImages.length > 1 ? 'Pages' : 'Page'})`;
+                        infoEl.innerHTML = `
+                            <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-2">
+                                <i data-lucide="file-check" class="w-6 h-6"></i>
+                            </div>
+                            <span class="text-sm font-bold text-slate-800 break-all px-2">${escapeHtml(file.name)}</span>
+                            <span class="text-xs text-emerald-600 font-semibold mt-1">PDF Ready to Print${limitNote}! Tap to change</span>
+                        `;
+                        calculateEstimate();
+                    } catch (err) {
+                        console.error("PDF processing error:", err);
+                        showToast("PDF read nahi ho paya. Kripya valid PDF file chunein.", "error");
+                        infoEl.innerHTML = `
+                            <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mb-2">
+                                <i data-lucide="alert-circle" class="w-6 h-6"></i>
+                            </div>
+                            <span class="text-sm font-bold text-rose-800">PDF Load Error</span>
+                            <span class="text-xs text-rose-600 mt-1">Tap karke dobara file select karein</span>
+                        `;
+                    }
+                    lucide.createIcons();
+                } else {
+                    const compressed = await compressImage(file, 900);
+                    uploadedFiles.general = compressed;
+                    uploadedFiles.pdfPages = compressed ? [compressed] : [];
+                    uploadedFiles.pageCount = 1;
+                    
+                    infoEl.innerHTML = `
+                        <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-2">
+                            <i data-lucide="file-check" class="w-6 h-6"></i>
+                        </div>
+                        <span class="text-sm font-bold text-slate-800 break-all px-2">${escapeHtml(file.name)}</span>
+                        <span class="text-xs text-emerald-600 font-semibold mt-1">Ready to print! Tap to change</span>
+                    `;
+                    calculateEstimate();
+                    lucide.createIcons();
+                }
             }
         };
 
@@ -1241,13 +1320,12 @@
             const paper = document.getElementById('print-paper').value;
             const price = calculateEstimate();
 
-            // Validation
             if (selectedSize === 'aadhaar' && !uploadedFiles.front && !uploadedFiles.back) {
                 showToast("Kripya Aadhaar ka Front ya Back photo upload karein!", "error");
                 return;
             }
-            if (selectedSize !== 'aadhaar' && !uploadedFiles.generalName && !uploadedFiles.general) {
-                showToast("Kripya print karne ke liye koi file select karein!", "error");
+            if (selectedSize !== 'aadhaar' && !uploadedFiles.general && (!uploadedFiles.pdfPages || uploadedFiles.pdfPages.length === 0)) {
+                showToast("Kripya print karne ke liye koi PDF ya photo select karein!", "error");
                 return;
             }
 
@@ -1267,6 +1345,8 @@
                 frontImg: uploadedFiles.front || '',
                 backImg: uploadedFiles.back || '',
                 generalImg: uploadedFiles.general || '',
+                pdfPages: uploadedFiles.pdfPages || [],
+                pageCount: uploadedFiles.pageCount || 1,
                 fileName: uploadedFiles.generalName || 'ID_Card_Both_Side.jpg',
                 createdAt: Date.now()
             };
@@ -1284,7 +1364,7 @@
                 showToast("Document Shop PC par bhej diya gaya hai!", "success");
             } catch (err) {
                 console.error(err);
-                showToast("Upload failed. Please try again.", "error");
+                showToast("Upload failed (File size zyada ho sakta hai). Chhoti file try karein.", "error");
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span>Send to Printer</span>`;
@@ -1293,7 +1373,7 @@
         };
 
         window.resetCustomerForm = function() {
-            uploadedFiles = { front: null, back: null, general: null, generalName: '' };
+            uploadedFiles = { front: null, back: null, general: null, pdfPages: [], pageCount: 1, generalName: '' };
             document.getElementById('cust-note').value = '';
             document.getElementById('customer-status-tracker').classList.add('hidden');
             
@@ -1305,15 +1385,15 @@
                 <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mb-2">
                     <i data-lucide="upload-cloud" class="w-6 h-6"></i>
                 </div>
-                <span class="text-sm font-bold text-slate-800">File ya Photo Select Karein</span>
-                <span class="text-xs text-slate-500 mt-1">Supports PDF, JPG, PNG, Word</span>
+                <span class="text-sm font-bold text-slate-800">PDF ya Photo Select Karein</span>
+                <span class="text-xs text-slate-500 mt-1">Supports Multi-page PDF, JPG, PNG</span>
             `;
+            calculateEstimate();
             lucide.createIcons();
         };
 
         // Add Demo Job for instant Shopkeeper testing
         window.addDemoJob = async function() {
-            // Create a clean SVG placeholder data URL for demo Aadhaar Front & Back
             const demoFront = "data:image/svg+xml;utf8," + encodeURIComponent(`
                 <svg xmlns="http://www.w3.org/2000/svg" width="340" height="215" viewBox="0 0 340 215">
                     <rect width="340" height="215" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
@@ -1357,6 +1437,8 @@
                 frontImg: demoFront,
                 backImg: demoBack,
                 generalImg: "",
+                pdfPages: [],
+                pageCount: 1,
                 fileName: "Aadhaar_Card_Both_Side.jpg",
                 createdAt: Date.now()
             };
@@ -1378,7 +1460,6 @@
         function renderShopQueue() {
             const container = document.getElementById('print-queue-list');
             
-            // Update stats
             const pendingCount = jobsList.filter(j => j.status === 'pending').length;
             const printedJobs = jobsList.filter(j => j.status === 'printed');
             const totalRev = printedJobs.reduce((sum, j) => sum + (j.price || 0), 0);
@@ -1410,6 +1491,8 @@
                 };
                 const isPending = job.status === 'pending';
                 const timeStr = new Date(job.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const totalPages = (job.pdfPages && job.pdfPages.length > 0) ? job.pdfPages.length : (job.pageCount || 1);
+                const pageBadge = totalPages > 1 ? ` • ${totalPages} Pages` : '';
 
                 return `
                     <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/80 transition-colors">
@@ -1426,10 +1509,11 @@
                                     <span class="text-xs text-slate-400">• ${timeStr}</span>
                                 </div>
                                 <p class="text-xs font-medium text-slate-700 mt-1">
-                                    ${sizeLabels[job.sizeType] || 'Document'} • 
+                                    ${sizeLabels[job.sizeType] || 'Document'}${pageBadge} • 
                                     <span class="uppercase font-bold ${job.colorMode === 'color' ? 'text-indigo-600' : 'text-slate-600'}">${job.colorMode === 'color' ? 'Color' : 'B&W'}</span> • 
                                     <span>${job.copies} ${job.copies > 1 ? 'Copies' : 'Copy'}</span>
                                 </p>
+                                ${job.fileName && job.sizeType !== 'aadhaar' ? `<p class="text-[11px] text-slate-400 mt-0.5 font-mono truncate max-w-xs">${escapeHtml(job.fileName)}</p>` : ''}
                                 ${job.note ? `<p class="text-xs text-amber-700 bg-amber-50 px-2 py-0.5 rounded mt-1.5 inline-block border border-amber-200">Note: ${escapeHtml(job.note)}</p>` : ''}
                             </div>
                         </div>
@@ -1503,6 +1587,20 @@
                 `;
             }
 
+            // Multi-page PDF or rendered document pages
+            if (job.pdfPages && job.pdfPages.length > 0) {
+                return `
+                    <div style="${bwFilter}">
+                        ${job.pdfPages.map((pageSrc, index) => `
+                            <div style="${isForPrint ? `width: 100%; height: 296mm; padding: 6mm; display: flex; align-items: center; justify-content: center; page-break-after: ${index < job.pdfPages.length - 1 ? 'always' : 'auto'};` : 'padding: 8px; margin-bottom: 12px; border-bottom: 1px dashed #cbd5e1; text-align: center;'}">
+                                ${!isForPrint ? `<div style="font-size: 10px; color: #64748b; font-weight: 700; margin-bottom: 4px;">Page ${index + 1} of ${job.pdfPages.length}</div>` : ''}
+                                <img src="${pageSrc}" style="max-width: 100%; max-height: ${isForPrint ? '282mm' : '440px'}; object-fit: contain; display: block; margin: 0 auto;" alt="Page ${index + 1}">
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
             if (job.generalImg) {
                 return `
                     <div style="padding: ${isForPrint ? '8mm' : '10px'}; text-align: center; ${bwFilter}">
@@ -1529,8 +1627,9 @@
             const meta = document.getElementById('modal-job-meta');
             const approveBtn = document.getElementById('modal-btn-approve-print');
 
-            canvas.innerHTML = buildPrintLayoutHTML(job);
-            meta.textContent = `Customer: ${job.customerName} | Size: ${job.sizeType.toUpperCase()} | Mode: ${job.colorMode.toUpperCase()} | Copies: ${job.copies} | Charge: ₹${job.price}`;
+            canvas.innerHTML = buildPrintLayoutHTML(job, false);
+            const totalPages = (job.pdfPages && job.pdfPages.length > 0) ? job.pdfPages.length : 1;
+            meta.textContent = `Customer: ${job.customerName} | Size: ${job.sizeType.toUpperCase()} | Pages: ${totalPages} | Mode: ${job.colorMode.toUpperCase()} | Copies: ${job.copies} | Charge: ₹${job.price}`;
             
             approveBtn.onclick = () => {
                 closePreviewModal();
@@ -1566,7 +1665,6 @@
 
         // Reliable Cross-Browser & Iframe Print Helper
         function triggerSystemPrint(contentHTML, docTitle = '') {
-            // Try opening a clean print popup window first (bypasses iframe sandbox print blocks)
             const printWin = window.open('', '_blank', 'width=850,height=700');
             if (printWin) {
                 printWin.document.open();
@@ -1622,7 +1720,7 @@
                                 setTimeout(function() {
                                     window.focus();
                                     window.print();
-                                }, 300);
+                                }, 400);
                             };
                         <\/script>
                     </body>
@@ -1630,7 +1728,6 @@
                 `);
                 printWin.document.close();
             } else {
-                // Fallback if popup blocker is active: use inline print-area
                 const printArea = document.getElementById('print-area');
                 printArea.innerHTML = contentHTML;
                 printArea.classList.remove('hidden');
@@ -1638,7 +1735,7 @@
                     window.focus();
                     window.print();
                     printArea.classList.add('hidden');
-                }, 350);
+                }, 400);
             }
         }
 
@@ -1647,7 +1744,6 @@
             const job = jobsList.find(j => j.id === jobId);
             if (!job) return;
 
-            // Update status to printed
             job.status = 'printed';
             renderShopQueue();
 
@@ -1660,7 +1756,6 @@
                 }
             }
 
-            // Build copies layout without trailing blank page
             let copiesHTML = '';
             const count = Math.min(job.copies || 1, 20);
             const cleanSheet = buildPrintLayoutHTML(job, true);
