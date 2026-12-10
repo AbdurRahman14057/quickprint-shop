@@ -119,8 +119,8 @@
     <!-- ===================================================================== -->
     <main id="view-shop" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 fade-in no-print">
         
-        <!-- Multi-Device Cloud Sync Status & Setup Banner -->
-        <div id="cloud-sync-banner" class="bg-amber-50 border border-amber-300 rounded-2xl p-4 mb-5 shadow-sm">
+        <!-- Multi-Device Cloud Sync Status Banner (Hidden automatically once connected) -->
+        <div id="cloud-sync-banner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 mb-5 shadow-sm">
             <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div class="flex items-start gap-3">
                     <div id="cloud-status-icon" class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
@@ -230,27 +230,8 @@
                     
                     <div class="p-6 flex flex-col items-center">
                         <!-- QR Code Container -->
-                        <div class="p-4 bg-white border-2 border-dashed border-indigo-200 rounded-2xl shadow-inner mb-3 relative group">
+                        <div class="p-4 bg-white border-2 border-dashed border-indigo-200 rounded-2xl shadow-inner mb-4 relative group">
                             <div id="shop-qrcode" class="w-48 h-48 flex items-center justify-center"></div>
-                        </div>
-
-                        <!-- Live QR Link & Custom Public URL Input -->
-                        <div class="w-full mb-4 bg-amber-50 border border-amber-200 rounded-xl p-3 text-left">
-                            <div class="flex items-center justify-between mb-1">
-                                <span class="text-[11px] font-bold text-amber-900 flex items-center gap-1">
-                                    <i data-lucide="globe" class="w-3.5 h-3.5 text-amber-600"></i>
-                                    <span>QR Link Setup (For Phone Scan)</span>
-                                </span>
-                                <button onclick="toggleQrUrlEditor()" class="text-[11px] font-bold text-indigo-600 hover:underline">Edit URL</button>
-                            </div>
-                            <p id="qr-current-url-preview" class="text-[10px] font-mono text-slate-600 truncate">Detecting link...</p>
-                            <div id="qr-url-editor" class="hidden mt-2 pt-2 border-t border-amber-200/70 space-y-2">
-                                <p class="text-[10px] text-amber-800 leading-relaxed">Agar aapka PC local/private preview par hai, toh apna hosted web link ya local IP (`http://192.168.x.x:5500`) yahan dalein taaki phone se scan ho sake:</p>
-                                <div class="flex gap-1.5">
-                                    <input type="url" id="custom-qr-base-url" placeholder="https://your-shop-site.com" class="flex-1 px-2.5 py-1.5 text-xs rounded-lg border border-amber-300 bg-white outline-none focus:border-indigo-500">
-                                    <button onclick="saveCustomQrUrl()" class="px-3 py-1.5 bg-indigo-600 text-white text-xs font-bold rounded-lg hover:bg-indigo-700">Set</button>
-                                </div>
-                            </div>
                         </div>
 
                         <!-- Shop Code Badge -->
@@ -583,7 +564,7 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- MODAL: CLOUD SYNC CONFIGURATION (PHONE TO LAPTOP LIVE CONNECTION)     -->
+    <!-- MODAL: CLOUD SYNC CONFIGURATION (PROTECTED BY ADMIN PIN)              -->
     <!-- ===================================================================== -->
     <div id="cloud-setup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden border border-slate-200 fade-in">
@@ -598,34 +579,14 @@
             </div>
 
             <div class="p-5 space-y-4 text-xs text-slate-700 max-h-[75vh] overflow-y-auto">
-                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1.5">
-                    <p class="font-bold text-slate-900">2-Minute Free Setup Steps:</p>
-                    <ol class="list-decimal list-inside space-y-1 text-slate-600">
-                        <li><a href="https://console.firebase.google.com" target="_blank" class="text-indigo-600 font-bold underline">console.firebase.google.com</a> par jakar ek free project banayein.</li>
-                        <li>Left menu mein <strong>Build &gt; Firestore Database</strong> par click karke <strong>Create database</strong> (Test mode mein) start karein.</li>
-                        <li><strong>Build &gt; Authentication</strong> mein jakar <strong>Anonymous</strong> sign-in ko Enable karein.</li>
-                        <li>Project Settings (&gt; Web App `&lt;/&gt;`) se <code>firebaseConfig</code> ka JSON copy karke neeche paste karein:</li>
-                    </ol>
-                </div>
-
                 <div>
                     <label class="block font-bold text-slate-800 mb-1">Paste Firebase Config JSON:</label>
-                    <textarea id="cloud-config-input" rows="6" placeholder='{
-  "apiKey": "AIzaSy...",
-  "authDomain": "your-app.firebaseapp.com",
-  "projectId": "your-app",
-  "appId": "1:12345:web:abcde"
+                    <textarea id="cloud-config-input" rows="5" placeholder='{
+  "apiKey": "...",
+  "authDomain": "...",
+  "projectId": "...",
+  "appId": "..."
 }' class="w-full p-3 rounded-xl border border-slate-300 font-mono text-[11px] bg-slate-50 focus:border-indigo-500 outline-none"></textarea>
-                </div>
-
-                <!-- Permanent GitHub Embed Helper -->
-                <div id="permanent-code-box" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1.5">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-emerald-900">Permanent Fix for GitHub:</span>
-                        <button onclick="copyPermanentSnippet()" class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-[10px] font-bold hover:bg-emerald-700">Copy Line</button>
-                    </div>
-                    <p class="text-[11px] text-emerald-800">Is line ko apne <code>index.html</code> mein <code>DEFAULT_CLOUD_CONFIG</code> ki jagah paste karke GitHub par daal dein—phir kabhi dobara setup nahi karna padega!</p>
-                    <pre id="permanent-snippet-text" class="bg-white p-2 rounded border border-emerald-200 text-[10px] font-mono overflow-x-auto text-slate-800"></pre>
                 </div>
 
                 <div class="flex items-center justify-between gap-2 pt-2">
@@ -682,6 +643,7 @@
         let autoPrintEnabled = false;
         let selectedPrinterName = 'System Default Printer (Auto Detect)';
         let jobsList = [];
+        let isInitialSnapshot = true;
         let uploadedFiles = {
             front: null,
             back: null,
@@ -691,7 +653,7 @@
             generalName: ''
         };
 
-        // Firebase Setup (with graceful fallback to in-memory sync if offline)
+        // Firebase Configuration
         const DEFAULT_CLOUD_CONFIG = {"apiKey":"AIzaSyAgC0E5muoSkAmA4JrMhLC13IuscZKf2nc","authDomain":"quickprintshop-eef19.firebaseapp.com","projectId":"quickprintshop-eef19","storageBucket":"quickprintshop-eef19.firebasestorage.app","messagingSenderId":"564608118871","appId":"1:564608118871:web:d7ae912ae5875cd0a13312","measurementId":"G-DG8KQ83NY0"};
 
         let db = null;
@@ -718,19 +680,6 @@
         }
 
         function resolveCloudConfig() {
-            const params = new URLSearchParams(window.location.search);
-            const urlCfg = params.get('cfg');
-            if (urlCfg) {
-                try {
-                    const decoded = JSON.parse(atob(decodeURIComponent(urlCfg)));
-                    if (decoded && decoded.apiKey && decoded.projectId) {
-                        try { sessionStorage.setItem('qp_cloud_cfg', JSON.stringify(decoded)); } catch (_) {}
-                        return decoded;
-                    }
-                } catch (e) {
-                    console.warn("Failed to parse URL cloud config:", e);
-                }
-            }
             try {
                 const saved = sessionStorage.getItem('qp_cloud_cfg');
                 if (saved) {
@@ -749,10 +698,6 @@
 
         function updateCloudStatusUI(connected) {
             const banner = document.getElementById('cloud-sync-banner');
-            const icon = document.getElementById('cloud-status-icon');
-            const title = document.getElementById('cloud-status-title');
-            const badge = document.getElementById('cloud-status-badge');
-            const desc = document.getElementById('cloud-status-desc');
             const custWarning = document.getElementById('customer-offline-warning');
 
             if (custWarning) {
@@ -766,16 +711,14 @@
             if (!banner) return;
 
             if (connected) {
-                banner.className = "bg-emerald-50 border border-emerald-300 rounded-2xl p-4 mb-5 shadow-sm";
-                icon.className = "w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0";
-                icon.innerHTML = `<i data-lucide="cloud-check" class="w-5 h-5"></i>`;
-                title.className = "text-sm font-bold text-emerald-950";
-                title.textContent = "Live Cloud Sync Connected (Phone ↔ Laptop Active)";
-                badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900";
-                badge.textContent = "Live Online";
-                desc.className = "text-xs text-emerald-800 mt-0.5";
-                desc.textContent = "Ab koi bhi customer QR scan karke phone se file bhejega toh seedha is laptop dashboard par dikhega!";
+                // Connected hone par banner aur API setup button poori tarah hide rahega
+                banner.classList.add('hidden');
             } else {
+                banner.classList.remove('hidden');
+                const icon = document.getElementById('cloud-status-icon');
+                const title = document.getElementById('cloud-status-title');
+                const badge = document.getElementById('cloud-status-badge');
+                const desc = document.getElementById('cloud-status-desc');
                 banner.className = "bg-amber-50 border border-amber-300 rounded-2xl p-4 mb-5 shadow-sm";
                 icon.className = "w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0";
                 icon.innerHTML = `<i data-lucide="cloud-off" class="w-5 h-5"></i>`;
@@ -785,8 +728,8 @@
                 badge.textContent = "Setup Required";
                 desc.className = "text-xs text-amber-800 mt-0.5";
                 desc.textContent = "Phone se upload ki gayi files laptop par live laane ke liye apna free Cloud Config ek baar connect karein.";
+                lucide.createIcons();
             }
-            lucide.createIcons();
         }
 
         async function initCloudSync() {
@@ -821,33 +764,16 @@
         }
 
         window.toggleCloudSetupModal = function() {
+            if (!isAdminUnlocked) {
+                requestShopMode();
+                return;
+            }
             const modal = document.getElementById('cloud-setup-modal');
             modal.classList.toggle('hidden');
-            if (!modal.classList.contains('hidden') && activeFirebaseConfig) {
-                document.getElementById('cloud-config-input').value = JSON.stringify(activeFirebaseConfig, null, 2);
-                updatePermanentSnippetUI(activeFirebaseConfig);
+            if (!modal.classList.contains('hidden')) {
+                document.getElementById('cloud-config-input').value = '';
             }
             lucide.createIcons();
-        };
-
-        function updatePermanentSnippetUI(cfg) {
-            const box = document.getElementById('permanent-code-box');
-            const pre = document.getElementById('permanent-snippet-text');
-            if (box && pre && cfg) {
-                box.classList.remove('hidden');
-                pre.textContent = `const DEFAULT_CLOUD_CONFIG = ${JSON.stringify(cfg)};`;
-            }
-        }
-
-        window.copyPermanentSnippet = function() {
-            const text = document.getElementById('permanent-snippet-text').textContent;
-            const temp = document.createElement('input');
-            temp.value = text;
-            document.body.appendChild(temp);
-            temp.select();
-            document.execCommand('copy');
-            document.body.removeChild(temp);
-            showToast("Permanent config line copied!", "success");
         };
 
         window.saveCloudConfigFromUI = async function() {
@@ -858,10 +784,10 @@
                 return;
             }
             try { sessionStorage.setItem('qp_cloud_cfg', JSON.stringify(parsed)); } catch (_) {}
-            updatePermanentSnippetUI(parsed);
             await initCloudSync();
             if (useFirebase) {
-                showToast("Cloud Sync Connected! Neeche se Permanent Line copy karke GitHub par daal dein.", "success");
+                toggleCloudSetupModal();
+                showToast("Cloud Sync Connected!", "success");
             } else {
                 showToast("Connection failed. Check Firestore & Anonymous Auth settings.", "error");
             }
@@ -878,33 +804,18 @@
             showToast("Cloud Sync Disconnected", "info");
         };
 
-        let customPublicBaseUrl = '';
-
         function getCustomerPortalUrl() {
-            let baseUrl = customPublicBaseUrl.trim();
-            if (!baseUrl) {
-                const loc = window.location;
-                if (loc.href.startsWith('http://') || loc.href.startsWith('https://')) {
-                    baseUrl = loc.href.split('?')[0].split('#')[0];
-                } else if (document.referrer && (document.referrer.startsWith('http://') || document.referrer.startsWith('https://'))) {
-                    baseUrl = document.referrer.split('?')[0].split('#')[0];
-                } else {
-                    baseUrl = 'https://quickprint-shop.web.app';
-                }
+            let baseUrl = '';
+            const loc = window.location;
+            if (loc.href.startsWith('http://') || loc.href.startsWith('https://')) {
+                baseUrl = loc.href.split('?')[0].split('#')[0];
+            } else if (document.referrer && (document.referrer.startsWith('http://') || document.referrer.startsWith('https://'))) {
+                baseUrl = document.referrer.split('?')[0].split('#')[0];
+            } else {
+                baseUrl = 'https://abdurrahman14057.github.io/quickprint-shop/';
             }
             const separator = baseUrl.includes('?') ? '&' : '?';
-            let fullUrl = `${baseUrl}${separator}mode=customer&shop=SHOP-8824`;
-            if (activeFirebaseConfig && activeFirebaseConfig.apiKey && activeFirebaseConfig.projectId) {
-                const minimalCfg = {
-                    apiKey: activeFirebaseConfig.apiKey,
-                    authDomain: activeFirebaseConfig.authDomain || `${activeFirebaseConfig.projectId}.firebaseapp.com`,
-                    projectId: activeFirebaseConfig.projectId,
-                    appId: activeFirebaseConfig.appId || ''
-                };
-                const encodedCfg = encodeURIComponent(btoa(JSON.stringify(minimalCfg)));
-                fullUrl += `&cfg=${encodedCfg}`;
-            }
-            return fullUrl;
+            return `${baseUrl}${separator}mode=customer&shop=SHOP-8824`;
         }
 
         function generateShopQR() {
@@ -913,11 +824,6 @@
             qrContainer.innerHTML = '';
 
             const customerUrl = getCustomerPortalUrl();
-            const urlPreview = document.getElementById('qr-current-url-preview');
-            if (urlPreview) {
-                urlPreview.textContent = customerUrl;
-                urlPreview.title = customerUrl;
-            }
 
             try {
                 new QRCode(qrContainer, {
@@ -929,31 +835,20 @@
                     correctLevel: QRCode.CorrectLevel.M
                 });
             } catch (e) {
-                qrContainer.innerHTML = `<div class="text-xs text-slate-400 text-center p-4">QR Ready:<br><span class="text-[10px] break-all">${customerUrl}</span></div>`;
+                qrContainer.innerHTML = `<div class="text-xs text-slate-400 text-center p-4">QR Ready</div>`;
             }
         }
 
-        window.toggleQrUrlEditor = function() {
-            const editor = document.getElementById('qr-url-editor');
-            const input = document.getElementById('custom-qr-base-url');
-            editor.classList.toggle('hidden');
-            if (!editor.classList.contains('hidden')) {
-                input.value = customPublicBaseUrl || window.location.href.split('?')[0];
-                input.focus();
-            }
-        };
-
-        window.saveCustomQrUrl = function() {
-            const val = document.getElementById('custom-qr-base-url').value.trim();
-            if (!val) {
-                showToast("Kripya valid URL dalein (e.g. https://...)", "error");
-                return;
-            }
-            customPublicBaseUrl = val;
-            generateShopQR();
-            document.getElementById('qr-url-editor').classList.add('hidden');
-            showToast("QR Code updated with new link!", "success");
-        };
+        function playNewJobBeep() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                osc.connect(ctx.destination);
+                osc.frequency.value = 880;
+                osc.start();
+                setTimeout(() => osc.stop(), 180);
+            } catch (_) {}
+        }
 
         function listenToPrintJobs() {
             if (!useFirebase || !db || !auth.currentUser) return;
@@ -964,19 +859,24 @@
                     updated.push({ id: docSnap.id, ...docSnap.data() });
                 });
                 updated.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                
-                if (autoPrintEnabled && currentMode === 'shop') {
-                    const newPending = updated.find(j => j.status === 'pending' && !jobsList.some(old => old.id === j.id));
-                    if (newPending) {
-                        jobsList = updated;
-                        renderShopQueue();
-                        approveAndPrintJob(newPending.id);
-                        return;
-                    }
-                }
+
+                const now = Date.now();
+                const newPending = updated.find(j =>
+                    j.status === 'pending' &&
+                    !jobsList.some(old => old.id === j.id) &&
+                    (now - (j.createdAt || 0) < 120000)
+                );
 
                 jobsList = updated;
                 renderShopQueue();
+
+                if (!isInitialSnapshot && newPending) {
+                    playNewJobBeep();
+                    if (autoPrintEnabled && currentMode === 'shop') {
+                        approveAndPrintJob(newPending.id);
+                    }
+                }
+                isInitialSnapshot = false;
             }, (error) => {
                 console.error("Firestore listener error:", error);
             });
@@ -1083,7 +983,7 @@
             if (autoPrintEnabled) {
                 statusText.textContent = "ACTIVE: New uploads will trigger print automatically!";
                 statusText.className = "text-xs text-emerald-400 font-semibold mt-2";
-                showToast("Auto-Approve & Print Mode Enabled", "success");
+                showToast("Auto-Approve & Print Mode Enabled (Pop-ups allow rakhein)", "success");
             } else {
                 statusText.textContent = "Manual PC approval required before printing.";
                 statusText.className = "text-xs text-slate-400 mt-2";
@@ -1216,7 +1116,6 @@
             const arrayBuffer = await file.arrayBuffer();
             const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
             const totalPages = pdf.numPages;
-            // Adaptive compression & scale so multi-page PDFs stay well under Firestore's 1MB document limit
             const maxPagesToRender = Math.min(totalPages, 12);
             const scale = totalPages > 4 ? 1.15 : 1.45;
             const quality = totalPages > 4 ? 0.62 : 0.78;
