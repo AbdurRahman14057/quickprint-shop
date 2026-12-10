@@ -234,15 +234,20 @@
                             <div id="shop-qrcode" class="w-48 h-48 flex items-center justify-center"></div>
                         </div>
 
-                        <!-- Shop Code Badge -->
+                        <!-- Unique Shop Kiosk ID Badge (Isolated Per Shop/Laptop) -->
                         <div class="flex items-center gap-2 bg-slate-100 px-4 py-2 rounded-xl border border-slate-200 mb-4 w-full justify-between">
                             <div>
-                                <span class="text-[10px] uppercase font-bold text-slate-400 block">Shop Kiosk ID</span>
-                                <span id="display-shop-id" class="font-mono font-bold text-sm text-slate-800">SHOP-8824</span>
+                                <span class="text-[10px] uppercase font-bold text-slate-400 block">Your Private Shop ID</span>
+                                <span id="display-shop-id" class="font-mono font-bold text-sm text-slate-800">SHOP-0000</span>
                             </div>
-                            <button onclick="copyShopLink()" class="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title="Copy Customer Link">
-                                <i data-lucide="copy" class="w-4 h-4"></i>
-                            </button>
+                            <div class="flex items-center gap-1">
+                                <button onclick="switchOrEditShopId()" class="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-200 rounded-lg transition-colors" title="Switch or Edit Shop ID">
+                                    Switch
+                                </button>
+                                <button onclick="copyShopLink()" class="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title="Copy Customer Link">
+                                    <i data-lucide="copy" class="w-4 h-4"></i>
+                                </button>
+                            </div>
                         </div>
 
                         <!-- Quick Simulate Button for Testing -->
@@ -294,7 +299,7 @@
                                 <i data-lucide="inbox" class="w-8 h-8"></i>
                             </div>
                             <h3 class="text-base font-bold text-slate-800">Abhi koi print request nahi hai</h3>
-                            <p class="text-sm text-slate-500 max-w-sm mx-auto mt-1">Jab koi customer QR scan karke document upload karega, toh wo yahan turant approve aur print ke liye dikhega.</p>
+                            <p class="text-sm text-slate-500 max-w-sm mx-auto mt-1">Jab koi customer aapka QR scan karke document upload karega, toh wo sirf isi dashboard par dikhega.</p>
                         </div>
                     </div>
                 </div>
@@ -312,7 +317,7 @@
             <i data-lucide="wifi-off" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5"></i>
             <div class="text-xs text-rose-900">
                 <p class="font-bold">Shop PC Cloud Sync Connected Nahi Hai!</p>
-                <p class="mt-0.5 text-rose-700">Abhi Shop PC par Cloud Sync ON nahi hai, isliye upload ki gayi file PC par nahi pahunchegi. Kripya pehle Shop PC par <strong>Connect Cloud Sync</strong> setup karein.</p>
+                <p class="mt-0.5 text-rose-700">Abhi Shop PC par Cloud Sync ON nahi hai, isliye upload ki gayi file PC par nahi pahunchegi.</p>
             </div>
         </div>
 
@@ -320,7 +325,7 @@
         <div class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl p-5 text-white shadow-lg mb-6">
             <div class="flex items-center justify-between">
                 <div>
-                    <span class="text-xs font-semibold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">Connected to Shop</span>
+                    <span class="text-xs font-semibold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">Connected to <span id="cust-connected-shop-id">Shop</span></span>
                     <h1 class="text-xl font-bold mt-2">Self-Service Print Upload</h1>
                     <p class="text-indigo-100 text-xs mt-0.5">Select size, color & send directly to shop printer</p>
                 </div>
@@ -632,6 +637,26 @@
         // Initialize Lucide Icons
         lucide.createIcons();
 
+        // Generate or Load Unique Isolated Shop ID per Laptop/Shop
+        function getOrCreateShopId() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+            const urlShop = urlParams.get('shop') || hashParams.get('shop');
+            if (urlShop && urlShop.trim()) {
+                return urlShop.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+            }
+            let savedShopId = null;
+            try { savedShopId = localStorage.getItem('qp_unique_shop_id'); } catch (_) {}
+            if (!savedShopId) {
+                const randomNum = Math.floor(1000 + Math.random() * 9000);
+                savedShopId = `SHOP-${randomNum}`;
+                try { localStorage.setItem('qp_unique_shop_id', savedShopId); } catch (_) {}
+            }
+            return savedShopId;
+        }
+
+        let currentShopId = getOrCreateShopId();
+
         // App State
         let currentMode = 'shop'; // 'shop' or 'customer'
         let isQrCustomerSession = false;
@@ -644,6 +669,7 @@
         let selectedPrinterName = 'System Default Printer (Auto Detect)';
         let jobsList = [];
         let isInitialSnapshot = true;
+        let unsubscribeJobs = null;
         let uploadedFiles = {
             front: null,
             back: null,
@@ -711,7 +737,6 @@
             if (!banner) return;
 
             if (connected) {
-                // Connected hone par banner aur API setup button poori tarah hide rahega
                 banner.classList.add('hidden');
             } else {
                 banner.classList.remove('hidden');
@@ -815,7 +840,7 @@
                 baseUrl = 'https://abdurrahman14057.github.io/quickprint-shop/';
             }
             const separator = baseUrl.includes('?') ? '&' : '?';
-            return `${baseUrl}${separator}mode=customer&shop=SHOP-8824`;
+            return `${baseUrl}${separator}mode=customer&shop=${encodeURIComponent(currentShopId)}`;
         }
 
         function generateShopQR() {
@@ -839,6 +864,32 @@
             }
         }
 
+        // Allow Shopkeeper to Switch or Customize their Private Shop ID
+        window.switchOrEditShopId = function() {
+            const entered = prompt(
+                "Apna Private Shop Kiosk ID dalein (Har laptop ka apna alag ID hota hai taaki data mix na ho):",
+                currentShopId
+            );
+            if (!entered || !entered.trim()) return;
+            const cleaned = entered.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+            if (cleaned.length < 3) {
+                showToast("Kam se kam 3 characters ka Shop ID dalein", "error");
+                return;
+            }
+            currentShopId = cleaned;
+            try { localStorage.setItem('qp_unique_shop_id', currentShopId); } catch (_) {}
+            document.getElementById('display-shop-id').textContent = currentShopId;
+            document.getElementById('cust-connected-shop-id').textContent = currentShopId;
+            jobsList = [];
+            isInitialSnapshot = true;
+            renderShopQueue();
+            generateShopQR();
+            if (useFirebase) {
+                listenToPrintJobs();
+            }
+            showToast(`Switched to Private Shop ID: ${currentShopId}`, "success");
+        };
+
         function playNewJobBeep() {
             try {
                 const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -850,10 +901,22 @@
             } catch (_) {}
         }
 
+        function getShopJobsCollectionRef() {
+            return collection(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs');
+        }
+
+        function getShopJobDocRef(jobId) {
+            return doc(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs', jobId);
+        }
+
         function listenToPrintJobs() {
             if (!useFirebase || !db || !auth.currentUser) return;
-            const jobsRef = collection(db, 'artifacts', appId, 'public', 'data', 'print_jobs');
-            onSnapshot(jobsRef, (snapshot) => {
+            if (unsubscribeJobs) {
+                unsubscribeJobs();
+                unsubscribeJobs = null;
+            }
+            const jobsRef = getShopJobsCollectionRef();
+            unsubscribeJobs = onSnapshot(jobsRef, (snapshot) => {
                 const updated = [];
                 snapshot.forEach((docSnap) => {
                     updated.push({ id: docSnap.id, ...docSnap.data() });
@@ -889,6 +952,12 @@
             } catch (_) {}
             const pinDisplay = document.getElementById('display-admin-pin');
             if (pinDisplay) pinDisplay.textContent = adminPin;
+
+            const shopIdDisplay = document.getElementById('display-shop-id');
+            if (shopIdDisplay) shopIdDisplay.textContent = currentShopId;
+
+            const custShopDisplay = document.getElementById('cust-connected-shop-id');
+            if (custShopDisplay) custShopDisplay.textContent = currentShopId;
 
             const params = new URLSearchParams(window.location.search);
             const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
@@ -999,7 +1068,7 @@
             tempInput.select();
             document.execCommand('copy');
             document.body.removeChild(tempInput);
-            showToast("Customer Portal Link Copied!", "success");
+            showToast(`Customer Link Copied (${currentShopId})!`, "success");
         };
 
         window.selectPrintSize = function(size) {
@@ -1212,7 +1281,7 @@
             }
         };
 
-        // Submit Print Job from Customer Mobile
+        // Submit Print Job from Customer Mobile to the Specific Shop ID
         window.submitPrintJob = async function() {
             const custName = document.getElementById('cust-name').value.trim() || 'Walk-in Customer';
             const note = document.getElementById('cust-note').value.trim();
@@ -1233,6 +1302,7 @@
             btn.innerHTML = `<span>Sending...</span>`;
 
             const newJob = {
+                shopId: currentShopId,
                 customerName: custName,
                 sizeType: selectedSize,
                 colorMode: selectedColor,
@@ -1252,7 +1322,7 @@
 
             try {
                 if (useFirebase && db && auth.currentUser) {
-                    const jobsRef = collection(db, 'artifacts', appId, 'public', 'data', 'print_jobs');
+                    const jobsRef = getShopJobsCollectionRef();
                     await addDoc(jobsRef, newJob);
                 } else {
                     newJob.id = 'job-' + Date.now();
@@ -1260,7 +1330,7 @@
                 }
 
                 document.getElementById('customer-status-tracker').classList.remove('hidden');
-                showToast("Document Shop PC par bhej diya gaya hai!", "success");
+                showToast(`Document ${currentShopId} PC par bhej diya gaya hai!`, "success");
             } catch (err) {
                 console.error(err);
                 showToast("Upload failed (File size zyada ho sakta hai). Chhoti file try karein.", "error");
@@ -1297,14 +1367,14 @@
                 <svg xmlns="http://www.w3.org/2000/svg" width="340" height="215" viewBox="0 0 340 215">
                     <rect width="340" height="215" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
                     <rect width="340" height="36" rx="12" fill="#f97316"/>
-                    <text x="170" y="23" font-family="sans-serif" font-size="14" font-weight="bold" fill="white" text-anchor="middle">GOVERNMENT OF INDIA - AADHAAR (FRONT)</text>
+                    <text x="170" y="23" font-family="sans-serif" font-size="14" font-weight="bold" fill="white" text-anchor="middle">GOVERNMENT OF INDIA - ID CARD (FRONT)</text>
                     <rect x="20" y="55" width="75" height="90" rx="6" fill="#e2e8f0"/>
                     <circle cx="57" cy="85" r="16" fill="#94a3b8"/>
                     <path d="M32 135 Q57 105 82 135" fill="#94a3b8"/>
                     <text x="115" y="75" font-family="sans-serif" font-size="14" font-weight="bold" fill="#0f172a">Name: Aarav Sharma</text>
                     <text x="115" y="98" font-family="sans-serif" font-size="12" fill="#475569">DOB: 14/08/1998</text>
                     <text x="115" y="120" font-family="sans-serif" font-size="12" fill="#475569">Gender: MALE</text>
-                    <text x="170" y="185" font-family="monospace" font-size="18" font-weight="bold" fill="#0f172a" text-anchor="middle">4829 7104 9921</text>
+                    <text x="170" y="185" font-family="monospace" font-size="16" font-weight="bold" fill="#0f172a" text-anchor="middle">SAMPLE CARD PREVIEW</text>
                 </svg>
             `);
 
@@ -1312,19 +1382,20 @@
                 <svg xmlns="http://www.w3.org/2000/svg" width="340" height="215" viewBox="0 0 340 215">
                     <rect width="340" height="215" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
                     <rect width="340" height="36" rx="12" fill="#16a34a"/>
-                    <text x="170" y="23" font-family="sans-serif" font-size="14" font-weight="bold" fill="white" text-anchor="middle">UNIQUE IDENTIFICATION AUTHORITY (BACK)</text>
+                    <text x="170" y="23" font-family="sans-serif" font-size="14" font-weight="bold" fill="white" text-anchor="middle">IDENTIFICATION AUTHORITY (BACK)</text>
                     <text x="20" y="68" font-family="sans-serif" font-size="12" font-weight="bold" fill="#0f172a">Address:</text>
                     <text x="20" y="88" font-family="sans-serif" font-size="11" fill="#334155">S/O Rajesh Sharma, House No. 42,</text>
                     <text x="20" y="106" font-family="sans-serif" font-size="11" fill="#334155">Station Road, Near City Post Office,</text>
-                    <text x="20" y="124" font-family="sans-serif" font-size="11" fill="#334155">New Delhi - 110001</text>
+                    <text x="20" y="124" font-family="sans-serif" font-size="11" fill="#334155">Siddharthnagar - 272207</text>
                     <rect x="245" y="60" width="70" height="70" fill="#0f172a"/>
                     <rect x="253" y="68" width="54" height="54" fill="white"/>
                     <rect x="261" y="76" width="38" height="38" fill="#0f172a"/>
-                    <text x="170" y="185" font-family="monospace" font-size="18" font-weight="bold" fill="#0f172a" text-anchor="middle">4829 7104 9921</text>
+                    <text x="170" y="185" font-family="monospace" font-size="16" font-weight="bold" fill="#0f172a" text-anchor="middle">SAMPLE CARD PREVIEW</text>
                 </svg>
             `);
 
             const demoJob = {
+                shopId: currentShopId,
                 customerName: "Aarav Sharma (Demo)",
                 sizeType: "aadhaar",
                 colorMode: "color",
@@ -1338,12 +1409,12 @@
                 generalImg: "",
                 pdfPages: [],
                 pageCount: 1,
-                fileName: "Aadhaar_Card_Both_Side.jpg",
+                fileName: "ID_Card_Both_Side.jpg",
                 createdAt: Date.now()
             };
 
             if (useFirebase && db && auth.currentUser) {
-                const jobsRef = collection(db, 'artifacts', appId, 'public', 'data', 'print_jobs');
+                const jobsRef = getShopJobsCollectionRef();
                 await addDoc(jobsRef, demoJob);
             } else {
                 demoJob.id = 'demo-' + Date.now();
@@ -1374,7 +1445,7 @@
                             <i data-lucide="inbox" class="w-8 h-8"></i>
                         </div>
                         <h3 class="text-base font-bold text-slate-800">Abhi koi print request nahi hai</h3>
-                        <p class="text-sm text-slate-500 max-w-sm mx-auto mt-1">Jab koi customer QR scan karke document upload karega, toh wo yahan turant approve aur print ke liye dikhega.</p>
+                        <p class="text-sm text-slate-500 max-w-sm mx-auto mt-1">Jab koi customer aapka QR scan karke document upload karega, toh wo sirf isi dashboard par dikhega.</p>
                     </div>
                 `;
                 lucide.createIcons();
@@ -1648,7 +1719,7 @@
 
             if (useFirebase && db && auth.currentUser && !jobId.startsWith('demo-') && !jobId.startsWith('job-')) {
                 try {
-                    const jobRef = doc(db, 'artifacts', appId, 'public', 'data', 'print_jobs', jobId);
+                    const jobRef = getShopJobDocRef(jobId);
                     await updateDoc(jobRef, { status: 'printed' });
                 } catch (err) {
                     console.error("Failed to update job status:", err);
@@ -1674,7 +1745,7 @@
 
             if (useFirebase && db && auth.currentUser && !jobId.startsWith('demo-') && !jobId.startsWith('job-')) {
                 try {
-                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'print_jobs', jobId));
+                    await deleteDoc(getShopJobDocRef(jobId));
                 } catch (err) {
                     console.error("Error deleting job:", err);
                 }
@@ -1692,7 +1763,7 @@
                 for (const job of printed) {
                     if (!job.id.startsWith('demo-') && !job.id.startsWith('job-')) {
                         try {
-                            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'print_jobs', job.id));
+                            await deleteDoc(getShopJobDocRef(job.id));
                         } catch (err) {
                             console.error("Error clearing printed job:", err);
                         }
