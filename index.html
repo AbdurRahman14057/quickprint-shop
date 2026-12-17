@@ -4,262 +4,119 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>QuickPrint QR - Smart Print Shop Kiosk</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter -->
+    <script>tailwind.config = { darkMode: 'class' }</script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- QRCode.js Library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <!-- PDF.js Library for Rendering PDF Pages -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script>
         if (window.pdfjsLib) {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         }
     </script>
-    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    
+    <!-- Cropper.js for Customer Image Cropping -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f8fafc;
-        }
-        /* Animated Modern Wallpaper Background for Login Screen */
+        body { font-family: 'Inter', sans-serif; }
         .auth-wallpaper {
             background-color: #090d16;
-            background-image: 
+            background-image:
                 radial-gradient(at 15% 20%, rgba(79, 70, 229, 0.45) 0px, transparent 50%),
                 radial-gradient(at 85% 15%, rgba(14, 165, 233, 0.35) 0px, transparent 50%),
                 radial-gradient(at 75% 85%, rgba(139, 92, 246, 0.4) 0px, transparent 50%),
-                radial-gradient(at 20% 80%, rgba(16, 185, 129, 0.25) 0px, transparent 50%),
-                url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-            background-size: cover;
+                radial-gradient(at 20% 80%, rgba(16, 185, 129, 0.25) 0px, transparent 50%);
         }
-        /* Custom Print Styles */
         @media print {
-            body * {
-                visibility: hidden;
-            }
-            #print-area, #print-area * {
-                visibility: visible;
-            }
-            #print-area {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 100%;
-                display: flex !important;
-                flex-direction: column;
-                align-items: center;
-                justify-content: center;
-                background: white;
-            }
-            .no-print {
-                display: none !important;
-            }
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area { position: absolute; left: 0; top: 0; width: 100%; display: flex !important; flex-direction: column; align-items: center; background: white; }
+            .no-print { display: none !important; }
         }
-        .fade-in {
-            animation: fadeIn 0.3s ease-in-out;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 3px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
+        .fade-in { animation: fadeIn 0.25s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
     </style>
 </head>
-<body class="text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-800">
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200">
 
-    <!-- Custom Toast / Notification Message Box -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none no-print"></div>
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[80] flex flex-col gap-2 pointer-events-none no-print"></div>
 
     <!-- ===================================================================== -->
-    <!-- FULL-SCREEN SHOPKEEPER AUTH GATE (LOGIN / REGISTER / FORGOT PASSWORD) -->
+    <!-- 1. FULL-SCREEN SHOPKEEPER AUTH GATE                                   -->
     <!-- ===================================================================== -->
     <section id="auth-gate-screen" class="min-h-screen auth-wallpaper flex flex-col justify-between p-4 sm:p-6 no-print">
-        <!-- Top Minimal Brand Header -->
         <div class="max-w-6xl w-full mx-auto flex items-center justify-between pt-2">
             <div class="flex items-center gap-2.5">
-                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-lg shadow-indigo-500/30">
-                    <i data-lucide="printer" class="w-6 h-6"></i>
-                </div>
-                <span class="font-bold text-xl tracking-tight text-white">QuickPrint<span class="text-indigo-400">QR</span></span>
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-lg"><i data-lucide="printer" class="w-6 h-6"></i></div>
+                <span class="font-bold text-xl text-white">QuickPrint<span class="text-indigo-400">QR</span></span>
             </div>
-            <span class="text-xs font-medium text-slate-300 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/15">
-                Smart Shop Portal
-            </span>
+            <button onclick="toggleTheme()" class="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 border border-white/15" title="Dark / Light Mode">
+                <i data-lucide="moon" class="w-4 h-4"></i>
+            </button>
         </div>
 
-        <!-- Center Glassmorphic Auth Card -->
-        <div class="max-w-md w-full mx-auto my-8 bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 overflow-hidden fade-in">
-            
-            <!-- Auth Checking Loader -->
+        <div class="max-w-md w-full mx-auto my-8 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 dark:border-slate-700 overflow-hidden fade-in">
             <div id="auth-loading-state" class="p-10 text-center">
                 <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-3 animate-pulse">
                     <i data-lucide="loader-2" class="w-6 h-6 animate-spin"></i>
                 </div>
-                <p class="text-sm font-bold text-slate-800">Session check ho raha hai...</p>
-                <p class="text-xs text-slate-500 mt-1">Kripya 1 second rukhein</p>
+                <p class="text-sm font-bold dark:text-white">Session check ho raha hai...</p>
             </div>
 
-            <!-- Main Auth Forms Container -->
             <div id="auth-forms-wrapper" class="hidden p-6 sm:p-8">
-                <!-- Tab Switcher: Login vs Register -->
-                <div id="auth-tabs-bar" class="grid grid-cols-2 bg-slate-100 p-1 rounded-2xl mb-6 border border-slate-200">
-                    <button type="button" id="tab-btn-login" onclick="switchAuthTab('login')" class="py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-indigo-600 shadow-sm transition-all">
-                        Shop Login
-                    </button>
-                    <button type="button" id="tab-btn-register" onclick="switchAuthTab('register')" class="py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition-all">
-                        New Shop Register
-                    </button>
+                <div id="auth-tabs-bar" class="grid grid-cols-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl mb-6">
+                    <button type="button" id="tab-btn-login" onclick="switchAuthTab('login')" class="py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm">Shop Login</button>
+                    <button type="button" id="tab-btn-register" onclick="switchAuthTab('register')" class="py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300">New Register</button>
                 </div>
 
-                <!-- 1. LOGIN FORM -->
+                <!-- Login -->
                 <form id="form-shop-login" onsubmit="handleEmailLogin(event)" class="space-y-4">
-                    <div class="text-center mb-2">
-                        <h1 class="text-xl font-extrabold text-slate-900">Welcome Back!</h1>
-                        <p class="text-xs text-slate-500 mt-0.5">Apne Shop Dashboard mein login karein</p>
+                    <div class="text-center"><h1 class="text-xl font-extrabold dark:text-white">Welcome Back!</h1></div>
+                    <input type="email" id="login-email" required placeholder="Email Address" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm outline-none focus:border-indigo-500">
+                    <div class="relative">
+                        <input type="password" id="login-password" required placeholder="Password" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm outline-none focus:border-indigo-500">
                     </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Email Address</label>
-                        <div class="relative">
-                            <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
-                            <input type="email" id="login-email" required placeholder="shop@example.com" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
-                        </div>
+                    <div class="text-right">
+                        <button type="button" onclick="switchAuthTab('forgot')" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Forgot Password / Hint?</button>
                     </div>
-
-                    <div>
-                        <div class="flex items-center justify-between mb-1">
-                            <label class="block text-xs font-bold text-slate-700">Password</label>
-                            <button type="button" onclick="switchAuthTab('forgot')" class="text-[11px] font-bold text-indigo-600 hover:underline">
-                                Forgot Password / Hint?
-                            </button>
-                        </div>
-                        <div class="relative">
-                            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
-                            <input type="password" id="login-password" required placeholder="••••••••" class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
-                            <button type="button" onclick="togglePasswordVisibility('login-password')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-700">
-                                <i data-lucide="eye" class="w-4 h-4"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <button type="submit" id="btn-email-login" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-200 transition-all flex items-center justify-center gap-2">
-                        <i data-lucide="log-in" class="w-4 h-4"></i>
-                        <span>Login to Dashboard</span>
-                    </button>
+                    <button type="submit" id="btn-email-login" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Login to Dashboard</button>
                 </form>
 
-                <!-- 2. REGISTER FORM -->
+                <!-- Register -->
                 <form id="form-shop-register" onsubmit="handleEmailRegister(event)" class="hidden space-y-3.5">
-                    <div class="text-center mb-2">
-                        <h1 class="text-xl font-extrabold text-slate-900">Nayi Shop Register Karein</h1>
-                        <p class="text-xs text-slate-500 mt-0.5">Aapki unique Shop ID automatic ban jayegi</p>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Shop / Owner Name</label>
-                        <div class="relative">
-                            <i data-lucide="store" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
-                            <input type="text" id="reg-shop-name" required placeholder="e.g. Rahman Digital Print" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Email Address</label>
-                        <div class="relative">
-                            <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
-                            <input type="email" id="reg-email" required placeholder="shop@example.com" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Create Password (Min 6 chars)</label>
-                        <div class="relative">
-                            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
-                            <input type="password" id="reg-password" required minlength="6" placeholder="••••••••" class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
-                            <button type="button" onclick="togglePasswordVisibility('reg-password')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-700">
-                                <i data-lucide="eye" class="w-4 h-4"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Password Hint <span class="text-slate-400 font-normal">(Bhoolne par kaam aayega)</span></label>
-                        <div class="relative">
-                            <i data-lucide="help-circle" class="w-4 h-4 text-amber-500 absolute left-3.5 top-3"></i>
-                            <input type="text" id="reg-hint" required placeholder="e.g. Meri pehli bike ka number / Pet name" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
-                        </div>
-                    </div>
-
-                    <button type="submit" id="btn-email-register" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-200 transition-all flex items-center justify-center gap-2">
-                        <i data-lucide="user-plus" class="w-4 h-4"></i>
-                        <span>Create Shop Account</span>
-                    </button>
+                    <div class="text-center"><h1 class="text-xl font-extrabold dark:text-white">Nayi Shop Register Karein</h1></div>
+                    <input type="text" id="reg-shop-name" required placeholder="Shop / Owner Name" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
+                    <input type="email" id="reg-email" required placeholder="Email Address" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
+                    <input type="password" id="reg-password" required minlength="6" placeholder="Password (Min 6 chars)" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
+                    <input type="text" id="reg-hint" required placeholder="Password Hint (Bhoolne par kaam aayega)" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
+                    <button type="submit" id="btn-email-register" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">Create Shop Account</button>
                 </form>
 
-                <!-- 3. FORGOT PASSWORD & HINT RECOVERY FORM -->
-                <div id="form-shop-forgot" class="hidden space-y-4">
-                    <div class="text-center mb-2">
-                        <div class="w-11 h-11 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-2">
-                            <i data-lucide="key-round" class="w-5 h-5"></i>
-                        </div>
-                        <h1 class="text-lg font-extrabold text-slate-900">Password Hint & Reset</h1>
-                        <p class="text-xs text-slate-500 mt-0.5">Apna registered email dalein—aapka Password Hint dikh jayega ya reset link bhej sakte hain</p>
+                <!-- Forgot Password -->
+                <div id="form-shop-forgot" class="hidden space-y-3.5">
+                    <h1 class="text-lg font-extrabold text-center dark:text-white">Password Hint & Reset</h1>
+                    <input type="email" id="forgot-email" placeholder="Registered Email Address" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
+                    <div id="recovered-hint-box" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-300 text-xs">
+                        <span class="font-bold block">💡 Aapka Saved Hint:</span>
+                        <p id="recovered-hint-text" class="font-bold text-sm"></p>
                     </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Registered Email Address</label>
-                        <input type="email" id="forgot-email" placeholder="shop@example.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="checkSavedPasswordHint()" class="py-2.5 rounded-xl bg-amber-500 text-white font-bold text-xs">Show Hint</button>
+                        <button type="button" onclick="sendPasswordResetEmailLink()" class="py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs">Send Reset Link</button>
                     </div>
-
-                    <!-- Password Hint Display Box -->
-                    <div id="recovered-hint-box" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950">
-                        <span class="font-bold block text-amber-800 mb-0.5">💡 Aapka Saved Password Hint:</span>
-                        <p id="recovered-hint-text" class="font-semibold text-sm text-slate-900"></p>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <button type="button" onclick="checkSavedPasswordHint()" class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5">
-                            <i data-lucide="lightbulb" class="w-4 h-4"></i>
-                            <span>Show Hint</span>
-                        </button>
-                        <button type="button" onclick="sendPasswordResetEmailLink()" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5">
-                            <i data-lucide="send" class="w-4 h-4"></i>
-                            <span>Send Reset Link</span>
-                        </button>
-                    </div>
-
-                    <button type="button" onclick="switchAuthTab('login')" class="w-full py-2 text-xs font-bold text-slate-600 hover:text-indigo-600 flex items-center justify-center gap-1">
-                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-                        <span>Back to Login</span>
-                    </button>
+                    <button type="button" onclick="switchAuthTab('login')" class="w-full text-xs font-bold text-slate-500 hover:text-indigo-500">← Back to Login</button>
                 </div>
 
-                <!-- Divider & Google Sign-In Option (Only inside Login Page, NOT on Dashboard) -->
+                <!-- Google Sign-In -->
                 <div id="auth-google-divider-section" class="mt-5">
                     <div class="relative flex py-2 items-center">
-                        <div class="flex-grow border-t border-slate-200"></div>
-                        <span class="flex-shrink mx-3 text-[11px] font-semibold text-slate-400 uppercase">Ya phir</span>
-                        <div class="flex-grow border-t border-slate-200"></div>
+                        <div class="flex-grow border-t border-slate-200 dark:border-slate-700"></div>
+                        <span class="mx-3 text-[11px] font-semibold text-slate-400">YA PHIR</span>
+                        <div class="flex-grow border-t border-slate-200 dark:border-slate-700"></div>
                     </div>
-
-                    <button type="button" onclick="signInWithGoogleAccount()" class="mt-2 w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-2.5">
+                    <button type="button" onclick="signInWithGoogleAccount()" class="mt-2 w-full py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 font-bold text-xs flex items-center justify-center gap-2">
                         <svg class="w-4 h-4" viewBox="0 0 24 24">
                             <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
                             <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.5H12v4.8h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"/>
@@ -271,1880 +128,700 @@
                 </div>
             </div>
         </div>
-
-        <!-- Bottom Footer Credit -->
-        <div class="text-center pb-2">
-            <p class="text-xs text-slate-400">
-                Made by <span class="font-bold text-white">Abdur Rahman</span>, <span class="text-indigo-400 font-semibold">Siddharthnagar</span>
-            </p>
-        </div>
+        <p class="text-center text-xs text-slate-400">Made by <strong class="text-white">Abdur Rahman</strong>, Siddharthnagar</p>
     </section>
 
     <!-- ===================================================================== -->
-    <!-- MAIN APP SHELL (SHOWN ONLY AFTER LOGIN OR IN CUSTOMER QR SCAN MODE)   -->
+    <!-- 2. MAIN APP SHELL                                                     -->
     <!-- ===================================================================== -->
     <div id="main-app-shell" class="hidden">
 
-        <!-- Top Navigation Bar -->
-        <nav class="bg-white border-b border-slate-200 sticky top-0 z-40 no-print shadow-sm">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex justify-between h-16 items-center gap-2">
-                    <!-- Brand Logo -->
-                    <div class="flex items-center gap-2.5">
-                        <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-md shadow-indigo-200">
-                            <i data-lucide="printer" class="w-6 h-6"></i>
-                        </div>
-                        <div>
-                            <span class="font-bold text-xl tracking-tight text-slate-900">QuickPrint<span class="text-indigo-600">QR</span></span>
-                            <span id="nav-role-badge" class="hidden md:inline-block ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Shop Admin</span>
-                        </div>
-                    </div>
+        <nav class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 no-print shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 h-16 flex justify-between items-center gap-2">
+                <div class="flex items-center gap-2">
+                    <div class="bg-indigo-600 text-white p-2 rounded-xl"><i data-lucide="printer" class="w-5 h-5"></i></div>
+                    <span class="font-bold text-lg sm:text-xl">QuickPrint<span class="text-indigo-600 dark:text-indigo-400">QR</span></span>
+                </div>
 
-                    <!-- Right Side Controls -->
-                    <div class="flex items-center gap-2 sm:gap-3">
-                        <!-- View Switcher Tabs (Hidden automatically when customer scans QR) -->
-                        <div id="nav-mode-switcher" class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-                            <button id="btn-mode-shop" onclick="requestShopMode()" class="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm">
-                                <i data-lucide="monitor" class="w-4 h-4"></i>
-                                <span class="hidden sm:inline">Shop PC</span>
-                            </button>
-                            <button id="btn-mode-customer" onclick="switchMode('customer')" class="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
-                                <i data-lucide="smartphone" class="w-4 h-4"></i>
-                                <span class="hidden sm:inline">Customer</span>
-                            </button>
-                        </div>
+                <!-- Shop Controls -->
+                <div id="nav-shop-controls" class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+                    <button onclick="switchMode('customer')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center gap-1" title="Customer View">
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Customer</span>
+                    </button>
+                    <button onclick="openSettingsModal()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="settings" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Settings</span>
+                    </button>
+                    <button onclick="document.getElementById('license-modal').classList.remove('hidden')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="key" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">License</span>
+                    </button>
+                    <button onclick="document.getElementById('about-modal').classList.remove('hidden')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold" title="About">
+                        <i data-lucide="info" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800" title="Dark / Light Mode">
+                        <i data-lucide="moon" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="openLogoutConfirmModal()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Logout</span>
+                    </button>
+                </div>
 
-                        <!-- Logged-in Shop Profile & Logout Button (No Google Login Button on Dashboard) -->
-                        <div id="nav-shop-profile-box" class="flex items-center gap-2 bg-slate-100 border border-slate-200 px-2.5 py-1.5 rounded-xl">
-                            <div class="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs font-bold shrink-0">
-                                <i data-lucide="store" class="w-3.5 h-3.5"></i>
-                            </div>
-                            <div class="hidden sm:block text-left leading-tight">
-                                <div id="nav-user-name" class="text-[11px] font-bold text-slate-900 max-w-[120px] truncate">Shop Admin</div>
-                                <div id="nav-user-shop-tag" class="text-[10px] font-mono font-bold text-indigo-600">SHOP-0000</div>
-                            </div>
-                            <button onclick="openLogoutConfirmModal()" class="px-2 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-100 rounded-lg transition-colors flex items-center gap-1" title="Logout">
-                                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-                                <span class="hidden md:inline">Logout</span>
-                            </button>
-                        </div>
-
-                        <!-- Customer Mode Security Badge (Shown only when accessed via QR scan) -->
-                        <div id="nav-customer-badge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">
-                            <i data-lucide="shield-check" class="w-4 h-4 text-indigo-600"></i>
-                            <span>Customer Portal</span>
-                        </div>
-                    </div>
+                <!-- Customer Controls -->
+                <div id="nav-customer-controls" class="hidden items-center gap-2">
+                    <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800"><i data-lucide="moon" class="w-4 h-4"></i></button>
+                    <span class="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-xs font-bold">Customer Portal</span>
                 </div>
             </div>
         </nav>
 
-        <!-- ===================================================================== -->
-        <!-- VIEW 1: SHOPKEEPER PC DASHBOARD                                       -->
-        <!-- ===================================================================== -->
-        <main id="view-shop" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 fade-in no-print">
-            
-            <!-- Connected Printer Selection & Status Bar -->
-            <div class="bg-white border border-slate-200 rounded-2xl p-4 mb-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-200">
-                        <i data-lucide="printer" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <span class="text-sm font-bold text-slate-900">Connected Shop Printer</span>
-                            <span id="printer-status-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Ready</span>
-                        </div>
-                        <p class="text-xs text-slate-500">Apna default printer chunein taaki Approve karte hi print dialog khul jaye.</p>
-                    </div>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                    <select id="shop-printer-select" onchange="updateSelectedPrinter()" class="flex-1 sm:w-64 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 bg-slate-50 outline-none focus:border-indigo-500">
-                        <option value="System Default Printer (Auto Detect)">System Default Printer (Auto Detect)</option>
-                        <option value="Epson EcoTank L3250 (Color / Photo)">Epson EcoTank L3250 (Color / Photo)</option>
-                        <option value="HP LaserJet Pro M1136 (B&W Fast)">HP LaserJet Pro M1136 (B&W Fast)</option>
-                        <option value="Canon PIXMA G2020 (All-in-One)">Canon PIXMA G2020 (All-in-One)</option>
-                        <option value="Zebra / Evolis PVC ID Card Printer">Zebra / Evolis PVC ID Card Printer</option>
-                    </select>
-                    <button onclick="testPrinterConnection()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors flex items-center gap-1.5 shrink-0">
-                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                        <span>Test Printer</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Top Stats & Auto-Print Control Bar -->
+        <!-- VIEW: SHOPKEEPER DASHBOARD -->
+        <main id="view-shop" class="max-w-7xl mx-auto px-4 py-6 fade-in no-print">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Pending Queue</p>
-                        <h3 id="stat-pending" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
-                    </div>
-                    <div class="p-3 bg-amber-50 text-amber-600 rounded-xl">
-                        <i data-lucide="clock" class="w-6 h-6"></i>
-                    </div>
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex justify-between items-center">
+                    <div><p class="text-xs text-slate-500 font-semibold uppercase">Pending Queue</p><h3 id="stat-pending" class="text-2xl font-bold mt-1">0</h3></div>
+                    <div class="p-3 bg-amber-50 dark:bg-amber-900/30 text-amber-600 rounded-xl"><i data-lucide="clock" class="w-6 h-6"></i></div>
                 </div>
-
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Printed Today</p>
-                        <h3 id="stat-printed" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
-                    </div>
-                    <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
-                        <i data-lucide="check-circle-2" class="w-6 h-6"></i>
-                    </div>
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex justify-between items-center">
+                    <div><p class="text-xs text-slate-500 font-semibold uppercase">Printed Today</p><h3 id="stat-printed" class="text-2xl font-bold mt-1">0</h3></div>
+                    <div class="p-3 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 rounded-xl"><i data-lucide="check-circle-2" class="w-6 h-6"></i></div>
                 </div>
-
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Estimated Revenue</p>
-                        <h3 id="stat-revenue" class="text-2xl font-bold text-indigo-600 mt-1">₹0</h3>
-                    </div>
-                    <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
-                        <i data-lucide="indian-rupee" class="w-6 h-6"></i>
-                    </div>
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex justify-between items-center">
+                    <div><p class="text-xs text-slate-500 font-semibold uppercase">Est. Revenue</p><h3 id="stat-revenue" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">₹0</h3></div>
+                    <div class="p-3 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 rounded-xl"><i data-lucide="indian-rupee" class="w-6 h-6"></i></div>
                 </div>
-
-                <!-- Auto-Approve & Print Toggle Card -->
-                <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-4 rounded-2xl shadow-md flex flex-col justify-between">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Auto-Approve Print</span>
-                        <label class="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" id="toggle-auto-print" class="sr-only peer" onchange="toggleAutoPrint()">
-                            <div class="w-11 h-6 bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
-                        </label>
+                <div class="bg-slate-900 text-white p-4 rounded-2xl flex flex-col justify-between">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold uppercase text-slate-300">Auto-Approve Print</span>
+                        <input type="checkbox" id="toggle-auto-print" onchange="toggleAutoPrint()" class="w-5 h-5 accent-emerald-500 cursor-pointer">
                     </div>
-                    <p id="auto-print-status" class="text-xs text-slate-400 mt-2">Manual PC approval required before printing.</p>
+                    <p id="auto-print-status" class="text-xs text-slate-400 mt-2">Manual approval required.</p>
                 </div>
             </div>
 
-            <!-- Main Workspace Grid: Left QR Standee, Right Print Queue -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                
-                <!-- Left Column: Shop QR Code Display Standee (4 cols) -->
+                <!-- Left QR Standee -->
                 <div class="lg:col-span-4">
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden sticky top-24">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden sticky top-24">
                         <div class="bg-indigo-600 p-5 text-white text-center">
-                            <span class="inline-block px-3 py-1 bg-white/20 rounded-full text-xs font-semibold tracking-wide mb-2">SCAN TO PRINT</span>
-                            <h2 id="standee-shop-title" class="text-xl font-bold">Apne Documents Print Karein</h2>
-                            <p class="text-indigo-100 text-xs mt-1">No WhatsApp or Email needed! Scan & Upload directly.</p>
+                            <span class="text-[10px] font-bold uppercase px-2.5 py-1 bg-white/20 rounded-full">SCAN TO PRINT</span>
+                            <h2 id="standee-shop-title" class="text-lg font-bold mt-2">Apne Documents Print Karein</h2>
                         </div>
-                        
                         <div class="p-6 flex flex-col items-center">
-                            <!-- QR Code Container -->
-                            <div class="p-4 bg-white border-2 border-dashed border-indigo-200 rounded-2xl shadow-inner mb-4 relative group">
-                                <div id="shop-qrcode" class="w-48 h-48 flex items-center justify-center"></div>
-                            </div>
-
-                            <!-- Unique Shop Kiosk ID Badge (Linked to Account automatically) -->
-                            <div class="flex items-center gap-2 bg-slate-100 px-4 py-2.5 rounded-xl border border-slate-200 mb-4 w-full justify-between">
+                            <div id="shop-qrcode" class="p-3 bg-white border-2 border-dashed border-indigo-200 rounded-2xl mb-4"></div>
+                            <div class="w-full bg-slate-100 dark:bg-slate-800 px-4 py-2.5 rounded-xl flex justify-between items-center mb-3">
                                 <div>
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="text-[10px] uppercase font-bold text-slate-400">Your Shop ID</span>
-                                        <span id="shop-id-sync-badge" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">Synced ✓</span>
-                                    </div>
-                                    <span id="display-shop-id" class="font-mono font-bold text-sm text-slate-800">SHOP-0000</span>
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase block">Your Shop ID</span>
+                                    <span id="display-shop-id" class="font-mono font-bold text-sm">SHOP-0000</span>
                                 </div>
-                                <div class="flex items-center gap-1">
-                                    <button onclick="switchOrEditShopId()" class="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-200 rounded-lg transition-colors" title="Customize Shop ID">
-                                        Edit
-                                    </button>
-                                    <button onclick="copyShopLink()" class="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title="Copy Customer Link">
-                                        <i data-lucide="copy" class="w-4 h-4"></i>
-                                    </button>
+                                <div class="flex gap-1">
+                                    <button onclick="switchOrEditShopId()" class="px-2 py-1 text-[11px] font-bold rounded hover:bg-slate-200 dark:hover:bg-slate-700">Edit</button>
+                                    <button onclick="copyShopLink()" class="p-1.5 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded"><i data-lucide="copy" class="w-4 h-4"></i></button>
                                 </div>
                             </div>
-
-                            <!-- Quick Simulate Button for Testing -->
-                            <button onclick="switchMode('customer')" class="w-full py-2.5 px-4 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-xl text-sm transition-colors flex items-center justify-center gap-2 border border-indigo-200">
-                                <i data-lucide="smartphone" class="w-4 h-4"></i>
-                                <span>Test Customer Mobile View</span>
+                            <button onclick="switchMode('customer')" class="w-full py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-bold text-xs border border-indigo-200 dark:border-indigo-800">
+                                Test Customer Mobile View
                             </button>
-
-                            <!-- Admin Lock / PIN Settings -->
-                            <div class="mt-3 w-full flex items-center justify-between px-3 py-2 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-                                <span class="text-slate-600 font-medium flex items-center gap-1.5">
-                                    <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-500"></i>
-                                    <span>Admin PIN: <strong id="display-admin-pin" class="font-mono text-slate-900">1234</strong></span>
-                                </span>
-                                <button onclick="changeAdminPin()" class="text-indigo-600 font-bold hover:underline">Change</button>
-                            </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Right Column: Live Customer Print Requests Queue (8 cols) -->
+                <!-- Right Live Queue -->
                 <div class="lg:col-span-8">
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                        <div class="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                            <div class="flex items-center gap-2.5">
-                                <span class="relative flex h-3 w-3">
-                                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                    <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-                                </span>
-                                <h2 class="text-lg font-bold text-slate-900">Incoming Print Requests</h2>
-                            </div>
-                            
-                            <div class="flex items-center gap-2">
-                                <button onclick="addDemoJob()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors flex items-center gap-1.5">
-                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                                    <span>Test Demo Job</span>
-                                </button>
-                                <button onclick="clearCompletedJobs()" class="text-xs font-semibold px-3 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors">
-                                    Clear Printed
-                                </button>
-                            </div>
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center flex-wrap gap-2">
+                            <h2 class="text-base font-bold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span> Incoming Print Requests</h2>
+                            <button onclick="clearCompletedJobs()" class="text-xs font-bold text-rose-600 hover:underline">Clear Printed</button>
                         </div>
-
-                        <!-- Queue List Container -->
-                        <div id="print-queue-list" class="divide-y divide-slate-100 max-h-[650px] overflow-y-auto">
-                            <div id="empty-queue-state" class="p-12 text-center">
-                                <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                                    <i data-lucide="inbox" class="w-8 h-8"></i>
-                                </div>
-                                <h3 class="text-base font-bold text-slate-800">Abhi koi print request nahi hai</h3>
-                                <p class="text-sm text-slate-500 max-w-sm mx-auto mt-1">Jab koi customer aapka QR scan karke document upload karega, toh wo sirf isi dashboard par dikhega.</p>
-                            </div>
+                        <div id="print-queue-list" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-[600px] overflow-y-auto">
+                            <div class="p-12 text-center text-sm text-slate-500">Abhi koi print request nahi hai.</div>
                         </div>
                     </div>
                 </div>
             </div>
         </main>
 
-        <!-- ===================================================================== -->
-        <!-- VIEW 2: CUSTOMER MOBILE UPLOAD & PRINT SETTINGS PORTAL                -->
-        <!-- ===================================================================== -->
+        <!-- VIEW: CUSTOMER PORTAL (WITH LIVE IMAGE CROPPER) -->
         <main id="view-customer" class="hidden max-w-xl mx-auto px-4 py-6 fade-in no-print">
-            
-            <!-- Customer Header Card -->
-            <div class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl p-5 text-white shadow-lg mb-6">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <span class="text-xs font-semibold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">Connected to <span id="cust-connected-shop-id">Shop</span></span>
-                        <h1 class="text-xl font-bold mt-2">Self-Service Print Upload</h1>
-                        <p class="text-indigo-100 text-xs mt-0.5">Select size, color & send directly to shop printer</p>
-                    </div>
-                    <div class="bg-white/10 p-3 rounded-xl backdrop-blur-sm">
-                        <i data-lucide="qr-code" class="w-8 h-8 text-white"></i>
-                    </div>
-                </div>
+            <div class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl p-5 text-white shadow-lg mb-5">
+                <span class="text-[11px] font-bold uppercase bg-white/20 px-2.5 py-0.5 rounded-full">Shop: <span id="cust-connected-shop-id">SHOP</span></span>
+                <h1 class="text-xl font-bold mt-2">Self-Service Print Upload</h1>
+                <p class="text-xs text-indigo-100">Photo select karein, crop karein aur seedha print ke liye bhejein</p>
             </div>
 
-            <!-- Step 1: Customer Name & Document Upload -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mb-5">
-                <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs font-bold">1</span>
-                    <span>Customer Details & File Upload</span>
-                </h2>
-
-                <div class="mb-4">
-                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Aapka Naam (Customer Name)</label>
-                    <input type="text" id="cust-name" placeholder="e.g. Rahul Kumar" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm transition-all">
-                </div>
-
-                <!-- Print Size / Preset Selector -->
-                <div class="mb-4">
-                    <label class="block text-xs font-semibold text-slate-600 mb-2">Print Size & Type Chunein (Select Size)</label>
-                    <div class="grid grid-cols-2 gap-2.5" id="size-options-grid">
-                        <button type="button" onclick="selectPrintSize('aadhaar')" data-size="aadhaar" class="size-card active text-left p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 transition-all">
-                            <div class="flex items-center justify-between mb-1">
-                                <span class="text-lg">🪪</span>
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-600 text-white">Popular</span>
-                            </div>
-                            <div class="font-bold text-xs text-slate-900">Aadhaar / ID Card</div>
-                            <div class="text-[11px] text-slate-500">Both Side Smart Card Size</div>
-                        </button>
-
-                        <button type="button" onclick="selectPrintSize('a4')" data-size="a4" class="size-card text-left p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-300 transition-all">
-                            <div class="flex items-center justify-between mb-1">
-                                <span class="text-lg">📄</span>
-                                <span class="text-[10px] font-bold text-slate-400">Standard</span>
-                            </div>
-                            <div class="font-bold text-xs text-slate-900">A4 Document</div>
-                            <div class="text-[11px] text-slate-500">PDF, Notes, Forms, Certificates</div>
-                        </button>
-
-                        <button type="button" onclick="selectPrintSize('passport')" data-size="passport" class="size-card text-left p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-300 transition-all">
-                            <div class="flex items-center justify-between mb-1">
-                                <span class="text-lg">🖼️</span>
-                                <span class="text-[10px] font-bold text-slate-400">4×6 Inch</span>
-                            </div>
-                            <div class="font-bold text-xs text-slate-900">Passport Size Photo</div>
-                            <div class="text-[11px] text-slate-500">4×6 inch Paper (12 Photos)</div>
-                        </button>
-
-                        <button type="button" onclick="selectPrintSize('legal')" data-size="legal" class="size-card text-left p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-300 transition-all">
-                            <div class="flex items-center justify-between mb-1">
-                                <span class="text-lg">📑</span>
-                                <span class="text-[10px] font-bold text-slate-400">Large</span>
-                            </div>
-                            <div class="font-bold text-xs text-slate-900">Legal / A3 Sheet</div>
-                            <div class="text-[11px] text-slate-500">Registry, Posters, Maps</div>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Dynamic Upload Zone -->
-                <div id="upload-zone-container">
-                    <div id="aadhaar-upload-box" class="space-y-3">
-                        <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-start gap-2">
-                            <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-amber-600"></i>
-                            <span>Aadhaar / PAN / Voter ID ke liye <strong>Front</strong> aur <strong>Back</strong> dono photo upload karein. Shop ke PC par ye automatic card size (85.6mm x 54mm) mein set ho jayega!</span>
-                        </div>
-                        <div class="grid grid-cols-2 gap-3">
-                            <label class="border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-xl p-4 text-center cursor-pointer transition-all bg-slate-50 hover:bg-indigo-50/30 flex flex-col items-center justify-center min-h-[120px] relative overflow-hidden">
-                                <input type="file" id="file-front" accept="image/*" class="hidden" onchange="handleFileSelect(event, 'front')">
-                                <div id="preview-front-placeholder" class="flex flex-col items-center">
-                                    <i data-lucide="credit-card" class="w-6 h-6 text-indigo-500 mb-1.5"></i>
-                                    <span class="text-xs font-bold text-slate-700">Front Side</span>
-                                    <span class="text-[10px] text-slate-400 mt-0.5">Tap to upload</span>
-                                </div>
-                                <img id="preview-front-img" class="hidden absolute inset-0 w-full h-full object-cover" alt="Front Preview">
-                            </label>
-
-                            <label class="border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-xl p-4 text-center cursor-pointer transition-all bg-slate-50 hover:bg-indigo-50/30 flex flex-col items-center justify-center min-h-[120px] relative overflow-hidden">
-                                <input type="file" id="file-back" accept="image/*" class="hidden" onchange="handleFileSelect(event, 'back')">
-                                <div id="preview-back-placeholder" class="flex flex-col items-center">
-                                    <i data-lucide="flip-horizontal" class="w-6 h-6 text-indigo-500 mb-1.5"></i>
-                                    <span class="text-xs font-bold text-slate-700">Back Side</span>
-                                    <span class="text-[10px] text-slate-400 mt-0.5">Tap to upload</span>
-                                </div>
-                                <img id="preview-back-img" class="hidden absolute inset-0 w-full h-full object-cover" alt="Back Preview">
-                            </label>
-                        </div>
-                    </div>
-
-                    <div id="general-upload-box" class="hidden">
-                        <label class="border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-xl p-6 text-center cursor-pointer transition-all bg-slate-50 hover:bg-indigo-50/30 flex flex-col items-center justify-center min-h-[140px]">
-                            <input type="file" id="file-general" accept="image/*,application/pdf,.pdf" class="hidden" onchange="handleFileSelect(event, 'general')">
-                            <div id="general-file-info" class="flex flex-col items-center">
-                                <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mb-2">
-                                    <i data-lucide="upload-cloud" class="w-6 h-6"></i>
-                                </div>
-                                <span class="text-sm font-bold text-slate-800">PDF ya Photo Select Karein</span>
-                                <span class="text-xs text-slate-500 mt-1">Supports Multi-page PDF, JPG, PNG</span>
-                            </div>
-                        </label>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Step 2: Color, Sides, Copies & Orientation -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mb-5">
-                <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs font-bold">2</span>
-                    <span>Print Options & Customization</span>
-                </h2>
-
-                <div class="mb-4">
-                    <label class="block text-xs font-semibold text-slate-600 mb-2">Color Option</label>
-                    <div class="grid grid-cols-2 gap-3">
-                        <button type="button" onclick="selectColorMode('color')" id="btn-color-color" class="p-3 rounded-xl border-2 border-slate-200 flex items-center gap-3 transition-all">
-                            <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-pink-500 via-amber-400 to-cyan-500 shrink-0 shadow-sm"></span>
-                            <div class="text-left">
-                                <div class="text-xs font-bold text-slate-900">Full Color</div>
-                                <div class="text-[10px] text-slate-500">₹10 / page</div>
-                            </div>
-                        </button>
-
-                        <button type="button" onclick="selectColorMode('bw')" id="btn-color-bw" class="p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 flex items-center gap-3 transition-all">
-                            <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-slate-900 to-slate-400 shrink-0 shadow-sm"></span>
-                            <div class="text-left">
-                                <div class="text-xs font-bold text-slate-900">Black & White</div>
-                                <div class="text-[10px] text-slate-500">₹3 / page</div>
-                            </div>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-4 mb-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Number of Copies</label>
-                        <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden bg-slate-50">
-                            <button type="button" onclick="updateCopies(-1)" class="px-3.5 py-2 text-slate-600 hover:bg-slate-200 font-bold">-</button>
-                            <input type="number" id="print-copies" value="1" min="1" max="50" readonly class="w-full text-center font-bold text-sm bg-transparent outline-none">
-                            <button type="button" onclick="updateCopies(1)" class="px-3.5 py-2 text-slate-600 hover:bg-slate-200 font-bold">+</button>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Paper / Finish</label>
-                        <select id="print-paper" onchange="calculateEstimate()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white outline-none focus:border-indigo-500">
-                            <option value="normal">Normal 75 GSM Paper</option>
-                            <option value="glossy">Glossy Photo Paper (+₹10)</option>
-                            <option value="pvc">PVC Hard Card + Lamination (+₹30)</option>
-                        </select>
-                    </div>
-                </div>
-
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-sm">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Shopkeeper ke liye Note (Optional)</label>
-                    <input type="text" id="cust-note" placeholder="e.g. Lamination bhi kar dena bhaiya" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-indigo-500">
+                    <label class="block text-xs font-bold mb-1">Aapka Naam</label>
+                    <input type="text" id="cust-name" placeholder="e.g. Rahul Kumar" class="w-full px-3.5 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
                 </div>
-            </div>
 
-            <!-- Sticky Bottom Submit Bar -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-lg p-4 flex items-center justify-between">
-                <div>
-                    <span class="text-[11px] font-medium text-slate-500 block">Estimated Charge <span id="cust-page-count-label" class="text-indigo-600 font-bold"></span></span>
-                    <span id="cust-price-estimate" class="text-xl font-extrabold text-indigo-600">₹33</span>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="selectPrintSize('aadhaar')" data-size="aadhaar" class="size-card p-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 dark:bg-indigo-900/30 text-center text-xs font-bold">🪪 ID Card</button>
+                    <button type="button" onclick="selectPrintSize('a4')" data-size="a4" class="size-card p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-center text-xs font-bold">📄 A4 Doc</button>
+                    <button type="button" onclick="selectPrintSize('passport')" data-size="passport" class="size-card p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-center text-xs font-bold">🖼️ Passport</button>
                 </div>
-                <button type="button" id="btn-submit-job" onclick="submitPrintJob()" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold px-6 py-3 rounded-xl shadow-md shadow-indigo-200 transition-all flex items-center gap-2 text-sm">
-                    <i data-lucide="send" class="w-4 h-4"></i>
-                    <span>Send to Printer</span>
-                </button>
-            </div>
 
-            <!-- Customer Job Status Tracker -->
-            <div id="customer-status-tracker" class="hidden mt-5 bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-center fade-in">
-                <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-2">
-                    <i data-lucide="check-circle" class="w-6 h-6"></i>
+                <!-- ID Card Upload -->
+                <div id="aadhaar-upload-box" class="grid grid-cols-2 gap-3">
+                    <label class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-4 text-center cursor-pointer relative overflow-hidden min-h-[110px] flex flex-col items-center justify-center">
+                        <input type="file" accept="image/*" class="hidden" onchange="openCropperFromFile(event, 'front')">
+                        <span id="preview-front-placeholder" class="text-xs font-bold">Front Photo<br><span class="text-[10px] text-slate-400">(Tap & Crop)</span></span>
+                        <img id="preview-front-img" class="hidden absolute inset-0 w-full h-full object-cover">
+                    </label>
+                    <label class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-4 text-center cursor-pointer relative overflow-hidden min-h-[110px] flex flex-col items-center justify-center">
+                        <input type="file" accept="image/*" class="hidden" onchange="openCropperFromFile(event, 'back')">
+                        <span id="preview-back-placeholder" class="text-xs font-bold">Back Photo<br><span class="text-[10px] text-slate-400">(Tap & Crop)</span></span>
+                        <img id="preview-back-img" class="hidden absolute inset-0 w-full h-full object-cover">
+                    </label>
                 </div>
-                <h3 class="font-bold text-emerald-900 text-base">Document Sent to Shop PC!</h3>
-                <p class="text-xs text-emerald-700 mt-1">Shopkeeper aapka document approve karke print nikal rahe hain. Kripya counter par apna naam batayein.</p>
-                <button onclick="resetCustomerForm()" class="mt-4 text-xs font-bold text-indigo-600 hover:underline">
-                    + Ek aur document bhejein
-                </button>
+
+                <!-- General Upload -->
+                <div id="general-upload-box" class="hidden">
+                    <label class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-6 text-center cursor-pointer flex flex-col items-center justify-center min-h-[120px]">
+                        <input type="file" accept="image/*,application/pdf" class="hidden" onchange="openCropperFromFile(event, 'general')">
+                        <span id="general-file-info" class="text-xs font-bold">Photo (Auto-Crop) ya PDF Select Karein</span>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <select id="cust-color" onchange="calculateEstimate()" class="px-2.5 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs font-semibold">
+                        <option value="bw">B&W</option>
+                        <option value="color">Color</option>
+                    </select>
+                    <select id="cust-side" onchange="calculateEstimate()" class="px-2.5 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs font-semibold">
+                        <option value="single">Single Side</option>
+                        <option value="double">Double Side</option>
+                    </select>
+                    <input type="number" id="print-copies" value="1" min="1" max="50" onchange="calculateEstimate()" class="px-2.5 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs font-bold text-center" title="Copies">
+                </div>
+
+                <input type="text" id="cust-note" placeholder="Shopkeeper ke liye note (Optional)" class="w-full px-3.5 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+
+                <div class="flex items-center justify-between pt-2">
+                    <div>
+                        <span class="text-[11px] text-slate-500 block">Estimated Charge</span>
+                        <span id="cust-price-estimate" class="text-xl font-extrabold text-indigo-600 dark:text-indigo-400">₹1</span>
+                    </div>
+                    <button id="btn-submit-job" onclick="submitPrintJob()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md">Send to Printer</button>
+                </div>
+
+                <div id="customer-status-tracker" class="hidden p-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-center text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                    ✓ Document Shop PC par pahunch gaya hai!
+                </div>
             </div>
         </main>
 
-        <!-- FOOTER -->
-        <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 mt-4 border-t border-slate-200/80 text-center no-print">
-            <p class="text-xs font-medium text-slate-500">
-                Made by <span class="font-bold text-slate-800">Abdur Rahman</span>, <span class="text-indigo-600 font-semibold">Siddharthnagar</span>
-            </p>
+        <footer class="py-5 text-center text-xs text-slate-500 no-print">
+            Made by <strong class="text-slate-800 dark:text-white">Abdur Rahman</strong>, Siddharthnagar
         </footer>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- MODAL: LOGOUT CONFIRMATION DIALOG                                     -->
-    <!-- ===================================================================== -->
-    <div id="logout-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl overflow-hidden border border-slate-200 fade-in p-6 text-center">
-            <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
-                <i data-lucide="log-out" class="w-6 h-6"></i>
+    <!-- ==================== MODAL: SHOP CONFIGURATION (SETTINGS) ==================== -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full shadow-2xl border dark:border-slate-700 overflow-hidden fade-in">
+            <div class="p-4 border-b dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-800/50">
+                <h3 class="font-bold text-base">QuickPrint QR — Shop Configuration</h3>
+                <button onclick="document.getElementById('settings-modal').classList.add('hidden')"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <h3 class="font-bold text-slate-900 text-base">Logout Confirm Karein</h3>
-            <p class="text-xs text-slate-500 mt-1.5 mb-5">Kya aap sach mein apne Shop Account se logout karna chahte hain? Aapka data aur Shop ID safe rahega.</p>
-            <div class="flex gap-2.5">
-                <button onclick="closeLogoutConfirmModal()" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">
-                    Cancel
-                </button>
-                <button onclick="confirmLogoutAccount()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors">
-                    Yes, Logout
-                </button>
-            </div>
-        </div>
-    </div>
 
-    <!-- ===================================================================== -->
-    <!-- MODAL: PRINT PREVIEW & APPROVAL DIALOG (SHOPKEEPER PC)                -->
-    <!-- ===================================================================== -->
-    <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden border border-slate-200 fade-in">
-            <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="eye" class="w-5 h-5 text-indigo-600"></i>
-                    <h3 class="font-bold text-slate-900">Print Layout Preview & Approval</h3>
+            <div class="flex overflow-x-auto gap-1 px-4 pt-3 border-b dark:border-slate-800 text-xs font-bold">
+                <button onclick="switchSettingTab('printers')" class="stab px-3 py-2 rounded-t-lg bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600" data-tab="printers">🖨️ Printers</button>
+                <button onclick="switchSettingTab('pricing')" class="stab px-3 py-2 rounded-t-lg text-slate-500" data-tab="pricing">💰 Pricing & Payment</button>
+                <button onclick="switchSettingTab('razorpay')" class="stab px-3 py-2 rounded-t-lg text-slate-500" data-tab="razorpay">⚡ Razorpay Keys</button>
+                <button onclick="switchSettingTab('cashfree')" class="stab px-3 py-2 rounded-t-lg text-slate-500" data-tab="cashfree">💳 Cashfree Keys</button>
+                <button onclick="switchSettingTab('shopinfo')" class="stab px-3 py-2 rounded-t-lg text-slate-500" data-tab="shopinfo">ℹ️ Shop Info</button>
+            </div>
+
+            <div class="p-5 max-h-[60vh] overflow-y-auto space-y-4 text-sm">
+                <div id="tab-panel-printers" class="space-y-3">
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border dark:border-slate-700">
+                        <span class="text-xs font-bold">Theme Appearance (Dark / Light Mode)</span>
+                        <button onclick="toggleTheme()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Switch Dark / Light</button>
+                    </div>
+                    <input id="set-printer-bw" placeholder="Black & White Printer" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+                    <input id="set-printer-color" placeholder="Color Printer" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+                    <input id="set-printer-duplex" placeholder="Double-Side Dedicated Printer (Duplex)" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+                    <div class="flex gap-2 pt-1">
+                        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Print Your QR</button>
+                        <button onclick="showToast('Test Print ready!')" class="px-4 py-2 rounded-xl border dark:border-slate-600 text-xs font-bold">Test Print</button>
+                    </div>
                 </div>
-                <button onclick="closePreviewModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
+
+                <div id="tab-panel-pricing" class="hidden space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div><label class="text-xs font-bold block mb-1">Single-Side B&W (₹/page)</label><input id="set-bw-single" type="number" step="0.5" value="1" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs"></div>
+                        <div><label class="text-xs font-bold block mb-1">Double-Side B&W (₹/page)</label><input id="set-bw-double" type="number" step="0.5" value="1.5" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs"></div>
+                        <div><label class="text-xs font-bold block mb-1">Single-Side Color (₹/page)</label><input id="set-color-single" type="number" step="0.5" value="5" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs"></div>
+                        <div><label class="text-xs font-bold block mb-1">Double-Side Color (₹/page)</label><input id="set-color-double" type="number" step="0.5" value="8" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs"></div>
+                    </div>
+                    <div class="space-y-2 pt-2 text-xs font-semibold">
+                        <label class="flex items-center gap-2"><input id="set-enable-cash" type="checkbox" checked> Enable Cash at Counter Payment</label>
+                        <label class="flex items-center gap-2"><input id="set-enable-razorpay" type="checkbox"> Enable Razorpay Online Payment</label>
+                        <label class="flex items-center gap-2"><input id="set-enable-cashfree" type="checkbox"> Enable Cashfree Online Payment</label>
+                    </div>
+                </div>
+
+                <div id="tab-panel-razorpay" class="hidden space-y-3">
+                    <input id="set-rzp-key" placeholder="Razorpay Key ID (rzp_live_...)" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+                    <input id="set-rzp-secret" type="password" placeholder="Razorpay Key Secret" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+                </div>
+
+                <div id="tab-panel-cashfree" class="hidden space-y-3">
+                    <input id="set-cf-app" placeholder="Cashfree App ID / Client ID" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+                    <input id="set-cf-secret" type="password" placeholder="Cashfree Secret Key" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+                    <select id="set-cf-env" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+                        <option value="PROD">PROD (Live / Production)</option>
+                        <option value="TEST">TEST (Sandbox)</option>
+                    </select>
+                </div>
+
+                <div id="tab-panel-shopinfo" class="hidden space-y-3">
+                    <div><label class="text-xs font-bold block mb-1">Shop ID</label><input id="info-shop-id" readonly class="w-full px-3 py-2 rounded-xl border bg-slate-100 dark:bg-slate-800 dark:border-slate-700 text-xs font-mono"></div>
+                    <div><label class="text-xs font-bold block mb-1">Kiosk URL</label><input id="info-kiosk-url" readonly class="w-full px-3 py-2 rounded-xl border bg-slate-100 dark:bg-slate-800 dark:border-slate-700 text-xs font-mono"></div>
+                </div>
             </div>
 
-            <div class="p-6 max-h-[70vh] overflow-y-auto bg-slate-100 flex flex-col items-center">
-                <div id="modal-paper-canvas" class="bg-white shadow-md border border-slate-300 p-6 rounded-sm flex flex-col items-center justify-center transition-all w-full"></div>
-                <div id="modal-job-meta" class="mt-4 text-xs text-slate-600 font-medium text-center"></div>
-            </div>
-
-            <div class="p-4 border-t border-slate-200 bg-white flex items-center justify-end gap-3">
-                <button onclick="closePreviewModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">
-                    Cancel
-                </button>
-                <button id="modal-btn-approve-print" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-200 flex items-center gap-2">
-                    <i data-lucide="printer" class="w-4 h-4"></i>
-                    <span>Approve & Auto-Print Now</span>
-                </button>
+            <div class="p-4 border-t dark:border-slate-800 flex justify-end gap-2 bg-slate-50 dark:bg-slate-800/50">
+                <button onclick="saveAllSettings()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">Save Settings</button>
+                <button onclick="document.getElementById('settings-modal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border dark:border-slate-600 text-xs font-bold">Close</button>
             </div>
         </div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- MODAL: ADMIN PIN VERIFICATION (PROTECTS SHOP PC DASHBOARD)         -->
-    <!-- ===================================================================== -->
-    <div id="admin-pin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl overflow-hidden border border-slate-200 fade-in p-6 text-center">
-            <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
-                <i data-lucide="lock" class="w-6 h-6"></i>
+    <!-- ==================== MODAL: LICENSE ==================== -->
+    <div id="license-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border dark:border-slate-700 space-y-4">
+            <div class="flex justify-between items-center"><h3 class="font-bold text-base">Shop License & Monthly Limits</h3><button onclick="document.getElementById('license-modal').classList.add('hidden')"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+            <div class="text-xs font-bold text-emerald-600">Status: ACTIVE</div>
+            <div>
+                <div class="text-xs font-bold mb-1">Monthly Print Usage Limit:</div>
+                <div class="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden"><div id="license-bar" class="h-full bg-indigo-600" style="width: 10%"></div></div>
+                <div id="license-usage-text" class="text-xs text-slate-500 mt-1">0 / 50 Pages printed this month</div>
             </div>
-            <h3 class="font-bold text-slate-900 text-base">Shopkeeper Admin Access</h3>
-            <p class="text-xs text-slate-500 mt-1 mb-4">Shop PC Dashboard kholne ke liye 4-digit Admin PIN dalein (Default: 1234)</p>
-            <input type="password" id="admin-pin-input" maxlength="6" placeholder="••••" onkeydown="if(event.key==='Enter') verifyAdminPin()" class="w-full text-center tracking-[0.5em] font-mono text-lg font-bold px-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none mb-4">
             <div class="flex gap-2">
-                <button onclick="closeAdminPinModal()" class="flex-1 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
-                <button onclick="verifyAdminPin()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">Unlock PC</button>
+                <input id="license-key-input" placeholder="QP-XXXX-2026" class="flex-1 px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs font-mono">
+                <button onclick="showToast('License key updated!')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Activate</button>
+            </div>
+            <button onclick="document.getElementById('license-modal').classList.add('hidden')" class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Done</button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: ABOUT ==================== -->
+    <div id="about-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border dark:border-slate-700 space-y-4">
+            <div class="flex justify-between"><div><h3 class="text-2xl font-extrabold text-indigo-600">QuickPrint QR</h3><p class="text-xs text-slate-500">Version 2.0.0</p></div><button onclick="document.getElementById('about-modal').classList.add('hidden')"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+            <p class="text-xs font-bold">Developed by Abdur Rahman, Siddharthnagar</p>
+            <div class="flex gap-2">
+                <a href="https://wa.me/" target="_blank" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold text-center">Chat on WhatsApp</a>
+                <button onclick="document.getElementById('about-modal').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl border dark:border-slate-600 text-xs font-bold">Close</button>
             </div>
         </div>
     </div>
 
-    <!-- Hidden Dedicated Print Area -->
+    <!-- ==================== MODAL: LOGOUT CONFIRMATION ==================== -->
+    <div id="logout-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl border dark:border-slate-700">
+            <h3 class="font-bold text-base">Logout Confirm Karein</h3>
+            <p class="text-xs text-slate-500 mt-1.5 mb-5">Kya aap sach mein apne Shop Account se logout karna chahte hain?</p>
+            <div class="flex gap-2">
+                <button onclick="document.getElementById('logout-confirm-modal').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">Cancel</button>
+                <button onclick="confirmLogoutAccount()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-rose-600 text-white">Yes, Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: IMAGE CROPPER (CUSTOMER) ==================== -->
+    <div id="crop-modal" class="hidden fixed inset-0 z-[70] bg-slate-900/90 flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+            <div class="p-4 border-b dark:border-slate-800 flex justify-between items-center">
+                <h3 class="font-bold text-sm">✂️ Crop Your Photo</h3>
+                <button onclick="closeCropModal()"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-4 bg-black flex justify-center max-h-[60vh]">
+                <img id="crop-image-target" class="max-w-full max-h-[55vh]">
+            </div>
+            <div class="p-4 flex gap-2 justify-end border-t dark:border-slate-800">
+                <button onclick="rotateCropper(-90)" class="px-3 py-2 rounded-xl border dark:border-slate-600 text-xs font-bold">↺ Rotate</button>
+                <button onclick="applyCrop()" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Crop & Use Photo</button>
+            </div>
+        </div>
+    </div>
+
     <div id="print-area" class="hidden"></div>
 
-    <!-- ===================================================================== -->
-    <!-- JAVASCRIPT: PERSISTENT AUTH + REGISTER + HINT + REAL-TIME SYNC        -->
-    <!-- ===================================================================== -->
     <script type="module">
         import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { 
-            getAuth, 
-            setPersistence, 
-            browserLocalPersistence, 
-            signInAnonymously, 
-            GoogleAuthProvider, 
-            signInWithPopup, 
-            createUserWithEmailAndPassword, 
-            signInWithEmailAndPassword, 
-            sendPasswordResetEmail, 
-            updateProfile, 
-            signOut, 
-            onAuthStateChanged 
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, setPersistence, browserLocalPersistence, signInAnonymously, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updateProfile, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, collection, addDoc, onSnapshot, doc, getDoc, setDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         lucide.createIcons();
 
-        function generateRandomShopId() {
-            const randomNum = Math.floor(1000 + Math.random() * 9000);
-            return `SHOP-${randomNum}`;
-        }
-
-        function getInitialShopId() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-            const urlShop = urlParams.get('shop') || hashParams.get('shop');
-            if (urlShop && urlShop.trim()) {
-                return urlShop.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-            }
-            let savedShopId = null;
-            try { savedShopId = localStorage.getItem('qp_unique_shop_id'); } catch (_) {}
-            if (!savedShopId) {
-                savedShopId = generateRandomShopId();
-                try { localStorage.setItem('qp_unique_shop_id', savedShopId); } catch (_) {}
-            }
-            return savedShopId;
-        }
-
-        let currentShopId = getInitialShopId();
-        let loggedInShopUser = null;
-
-        // App State
-        let currentMode = 'shop';
-        let isQrCustomerSession = false;
-        let adminPin = '1234';
-        let isAdminUnlocked = true;
-        let selectedSize = 'aadhaar';
-        let selectedColor = 'bw';
-        let copiesCount = 1;
-        let autoPrintEnabled = false;
-        let selectedPrinterName = 'System Default Printer (Auto Detect)';
-        let jobsList = [];
-        let isInitialSnapshot = true;
-        let unsubscribeJobs = null;
-        let uploadedFiles = {
-            front: null,
-            back: null,
-            general: null,
-            pdfPages: [],
-            pageCount: 1,
-            generalName: ''
+        // Dark / Light Mode
+        if (localStorage.getItem('qp_theme') === 'dark') document.documentElement.classList.add('dark');
+        window.toggleTheme = function() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('qp_theme', isDark ? 'dark' : 'light');
+            lucide.createIcons();
         };
 
         const DEFAULT_CLOUD_CONFIG = {"apiKey":"AIzaSyAgC0E5muoSkAmA4JrMhLC13IuscZKf2nc","authDomain":"quickprintshop-eef19.firebaseapp.com","projectId":"quickprintshop-eef19","storageBucket":"quickprintshop-eef19.firebasestorage.app","messagingSenderId":"564608118871","appId":"1:564608118871:web:d7ae912ae5875cd0a13312","measurementId":"G-DG8KQ83NY0"};
+        const appId = 'quickprint-qr-shop';
+        let db = null, auth = null, unsubscribeJobs = null, loggedInShopUser = null;
+        let currentShopId = new URLSearchParams(location.search).get('shop') || localStorage.getItem('qp_unique_shop_id') || `SHOP-${Math.floor(1000 + Math.random() * 9000)}`;
+        let isQrCustomerSession = new URLSearchParams(location.search).get('mode') === 'customer';
+        let selectedSize = 'aadhaar', autoPrintEnabled = false, jobsList = [];
+        let uploadedFiles = { front: null, back: null, general: null, fileName: '' };
+        let shopRates = { bw_single: 1, bw_double: 1.5, color_single: 5, color_double: 8 };
+        let cropper = null, activeCropSlot = 'general';
 
-        let db = null;
-        let auth = null;
-        let useFirebase = false;
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'quickprint-qr-shop';
-
-        // Auth Gate vs Main Dashboard Visibility Controller
-        function showAuthGateScreen() {
-            document.getElementById('auth-gate-screen').classList.remove('hidden');
-            document.getElementById('main-app-shell').classList.add('hidden');
-            document.getElementById('auth-loading-state').classList.add('hidden');
-            document.getElementById('auth-forms-wrapper').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function showMainDashboardShell() {
-            document.getElementById('auth-gate-screen').classList.add('hidden');
-            document.getElementById('main-app-shell').classList.remove('hidden');
-            lucide.createIcons();
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = `${type === 'error' ? 'bg-rose-600' : type === 'success' ? 'bg-emerald-600' : 'bg-slate-900'} text-white px-4 py-3 rounded-xl text-xs font-bold shadow-lg fade-in`;
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => el.remove(), 3000);
         }
 
         window.switchAuthTab = function(tab) {
-            const loginForm = document.getElementById('form-shop-login');
-            const regForm = document.getElementById('form-shop-register');
-            const forgotForm = document.getElementById('form-shop-forgot');
-            const tabsBar = document.getElementById('auth-tabs-bar');
-            const googleSec = document.getElementById('auth-google-divider-section');
-            const btnLogin = document.getElementById('tab-btn-login');
-            const btnReg = document.getElementById('tab-btn-register');
-
-            loginForm.classList.add('hidden');
-            regForm.classList.add('hidden');
-            forgotForm.classList.add('hidden');
-
-            if (tab === 'login') {
-                tabsBar.classList.remove('hidden');
-                googleSec.classList.remove('hidden');
-                loginForm.classList.remove('hidden');
-                btnLogin.className = "py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-indigo-600 shadow-sm transition-all";
-                btnReg.className = "py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition-all";
-            } else if (tab === 'register') {
-                tabsBar.classList.remove('hidden');
-                googleSec.classList.remove('hidden');
-                regForm.classList.remove('hidden');
-                btnReg.className = "py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-indigo-600 shadow-sm transition-all";
-                btnLogin.className = "py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition-all";
-            } else if (tab === 'forgot') {
-                tabsBar.classList.add('hidden');
-                googleSec.classList.add('hidden');
-                forgotForm.classList.remove('hidden');
-                document.getElementById('recovered-hint-box').classList.add('hidden');
-            }
-            lucide.createIcons();
+            document.getElementById('form-shop-login').classList.toggle('hidden', tab !== 'login');
+            document.getElementById('form-shop-register').classList.toggle('hidden', tab !== 'register');
+            document.getElementById('form-shop-forgot').classList.toggle('hidden', tab !== 'forgot');
+            document.getElementById('auth-tabs-bar').classList.toggle('hidden', tab === 'forgot');
+            document.getElementById('auth-google-divider-section').classList.toggle('hidden', tab === 'forgot');
         };
 
-        window.togglePasswordVisibility = function(inputId) {
-            const input = document.getElementById(inputId);
-            if (!input) return;
-            input.type = input.type === 'password' ? 'text' : 'password';
+        window.switchSettingTab = function(tab) {
+            ['printers', 'pricing', 'razorpay', 'cashfree', 'shopinfo'].forEach(t => {
+                document.getElementById(`tab-panel-${t}`).classList.toggle('hidden', t !== tab);
+            });
+            document.querySelectorAll('.stab').forEach(btn => {
+                btn.className = btn.dataset.tab === tab ? "stab px-3 py-2 rounded-t-lg bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600" : "stab px-3 py-2 rounded-t-lg text-slate-500";
+            });
         };
 
-        function syncShopIdUI() {
-            const shopIdDisplay = document.getElementById('display-shop-id');
-            if (shopIdDisplay) shopIdDisplay.textContent = currentShopId;
-
-            const custShopDisplay = document.getElementById('cust-connected-shop-id');
-            if (custShopDisplay) custShopDisplay.textContent = currentShopId;
-
-            const navShopTag = document.getElementById('nav-user-shop-tag');
-            if (navShopTag) navShopTag.textContent = currentShopId;
-        }
-
-        // Load or Create Permanent Shop Profile in Firestore bound to Account UID
-        async function loadOrAssignShopProfile(user, extraProfile = {}) {
-            if (!db || !user) return;
-            try {
-                const userProfileRef = doc(db, 'artifacts', appId, 'shop_owners', user.uid);
-                const snap = await getDoc(userProfileRef);
-
-                let resolvedName = extraProfile.shopName || user.displayName || (user.email ? user.email.split('@')[0] : 'Shop Admin');
-
-                if (snap.exists() && snap.data().shopId) {
-                    currentShopId = snap.data().shopId;
-                    if (snap.data().shopName) resolvedName = snap.data().shopName;
-                } else {
-                    currentShopId = generateRandomShopId();
-                    await setDoc(userProfileRef, {
-                        shopId: currentShopId,
-                        shopName: resolvedName,
-                        email: (user.email || '').toLowerCase(),
-                        passwordHint: extraProfile.passwordHint || '',
-                        updatedAt: Date.now()
-                    }, { merge: true });
-                }
-
-                // Also store email-to-hint lookup document so Forgot Password Hint works before login
-                if (user.email && extraProfile.passwordHint) {
-                    const emailKey = user.email.trim().toLowerCase();
-                    await setDoc(doc(db, 'artifacts', appId, 'password_hints', emailKey), {
-                        hint: extraProfile.passwordHint,
-                        updatedAt: Date.now()
-                    }, { merge: true });
-                }
-
-                try { localStorage.setItem('qp_unique_shop_id', currentShopId); } catch (_) {}
-
-                const navName = document.getElementById('nav-user-name');
-                if (navName) navName.textContent = resolvedName;
-
-                const standeeTitle = document.getElementById('standee-shop-title');
-                if (standeeTitle) standeeTitle.textContent = resolvedName;
-
-                syncShopIdUI();
-                generateShopQR();
-                jobsList = [];
-                isInitialSnapshot = true;
-                listenToPrintJobs();
-            } catch (err) {
-                console.error("Failed to sync Shop Profile:", err);
-            }
-        }
-
-        // Handle New Shop Registration (Email + Password + Hint)
-        window.handleEmailRegister = async function(e) {
-            e.preventDefault();
-            if (!auth) return;
-            const shopName = document.getElementById('reg-shop-name').value.trim();
-            const email = document.getElementById('reg-email').value.trim();
-            const password = document.getElementById('reg-password').value;
-            const hint = document.getElementById('reg-hint').value.trim();
-
-            const btn = document.getElementById('btn-email-register');
-            btn.disabled = true;
-            btn.innerHTML = `<span>Creating Account...</span>`;
-
-            try {
-                await setPersistence(auth, browserLocalPersistence);
-                const cred = await createUserWithEmailAndPassword(auth, email, password);
-                await updateProfile(cred.user, { displayName: shopName });
-                await loadOrAssignShopProfile(cred.user, { shopName, passwordHint: hint });
-                showToast(`Welcome ${shopName}! Shop ID ${currentShopId} ready hai.`, "success");
-            } catch (err) {
-                console.error("Registration error:", err);
-                if (err.code === 'auth/email-already-in-use') {
-                    showToast("Ye Email pehle se registered hai! Shop Login tab se login karein.", "error");
-                } else if (err.code === 'auth/operation-not-allowed') {
-                    showToast("Firebase Console > Authentication > Sign-in method mein Email/Password Enable karein!", "error");
-                } else {
-                    showToast(err.message || "Registration failed", "error");
-                }
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = `<i data-lucide="user-plus" class="w-4 h-4"></i><span>Create Shop Account</span>`;
-                lucide.createIcons();
-            }
+        window.openSettingsModal = function() {
+            document.getElementById('info-shop-id').value = currentShopId;
+            document.getElementById('info-kiosk-url').value = getCustomerPortalUrl();
+            document.getElementById('settings-modal').classList.remove('hidden');
         };
 
-        // Handle Email & Password Login
-        window.handleEmailLogin = async function(e) {
-            e.preventDefault();
-            if (!auth) return;
-            const email = document.getElementById('login-email').value.trim();
-            const password = document.getElementById('login-password').value;
-
-            const btn = document.getElementById('btn-email-login');
-            btn.disabled = true;
-            btn.innerHTML = `<span>Logging in...</span>`;
-
-            try {
-                await setPersistence(auth, browserLocalPersistence);
-                const cred = await signInWithEmailAndPassword(auth, email, password);
-                await loadOrAssignShopProfile(cred.user);
-                showToast(`Login Successful! Shop ID: ${currentShopId}`, "success");
-            } catch (err) {
-                console.error("Login error:", err);
-                if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
-                    showToast("Galat Email ya Password! Neeche 'Forgot Password / Hint?' check karein.", "error");
-                } else if (err.code === 'auth/operation-not-allowed') {
-                    showToast("Firebase Console > Authentication > Sign-in method mein Email/Password Enable karein!", "error");
-                } else {
-                    showToast(err.message || "Login failed", "error");
-                }
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i><span>Login to Dashboard</span>`;
-                lucide.createIcons();
+        window.saveAllSettings = async function() {
+            const cfg = {
+                bw_single: parseFloat(document.getElementById('set-bw-single').value) || 1,
+                bw_double: parseFloat(document.getElementById('set-bw-double').value) || 1.5,
+                color_single: parseFloat(document.getElementById('set-color-single').value) || 5,
+                color_double: parseFloat(document.getElementById('set-color-double').value) || 8,
+                enable_cash: document.getElementById('set-enable-cash').checked,
+                enable_razorpay: document.getElementById('set-enable-razorpay').checked,
+                enable_cashfree: document.getElementById('set-enable-cashfree').checked,
+                printer_bw: document.getElementById('set-printer-bw').value,
+                printer_color: document.getElementById('set-printer-color').value,
+                printer_duplex: document.getElementById('set-printer-duplex').value,
+                razorpay_key: document.getElementById('set-rzp-key').value,
+                cashfree_app: document.getElementById('set-cf-app').value,
+                cashfree_env: document.getElementById('set-cf-env').value
+            };
+            shopRates = { bw_single: cfg.bw_single, bw_double: cfg.bw_double, color_single: cfg.color_single, color_double: cfg.color_double };
+            if (db && loggedInShopUser) {
+                await setDoc(doc(db, 'artifacts', appId, 'shops', currentShopId, 'config', 'settings'), cfg, { merge: true });
             }
+            document.getElementById('settings-modal').classList.add('hidden');
+            showToast("Settings & Pricing saved!", "success");
         };
 
-        // Show Saved Password Hint
-        window.checkSavedPasswordHint = async function() {
-            const email = document.getElementById('forgot-email').value.trim().toLowerCase();
-            if (!email) {
-                showToast("Pehle apna registered email address dalein!", "error");
-                return;
-            }
+        async function loadShopSettings() {
             if (!db) return;
-
             try {
-                // Ensure anonymous auth is active if needed to read hint
-                if (!auth.currentUser) {
-                    await signInAnonymously(auth);
+                const snap = await getDoc(doc(db, 'artifacts', appId, 'shops', currentShopId, 'config', 'settings'));
+                if (snap.exists()) {
+                    const d = snap.data();
+                    shopRates = { bw_single: d.bw_single || 1, bw_double: d.bw_double || 1.5, color_single: d.color_single || 5, color_double: d.color_double || 8 };
+                    const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.value = v; };
+                    setVal('set-bw-single', d.bw_single); setVal('set-bw-double', d.bw_double);
+                    setVal('set-color-single', d.color_single); setVal('set-color-double', d.color_double);
+                    setVal('set-printer-bw', d.printer_bw || ''); setVal('set-printer-color', d.printer_color || '');
+                    setVal('set-printer-duplex', d.printer_duplex || ''); setVal('set-rzp-key', d.razorpay_key || '');
+                    setVal('set-cf-app', d.cashfree_app || '');
+                    calculateEstimate();
                 }
-                const hintSnap = await getDoc(doc(db, 'artifacts', appId, 'password_hints', email));
-                const box = document.getElementById('recovered-hint-box');
-                const textEl = document.getElementById('recovered-hint-text');
-
-                if (hintSnap.exists() && hintSnap.data().hint) {
-                    textEl.textContent = hintSnap.data().hint;
-                    box.classList.remove('hidden');
-                } else {
-                    textEl.textContent = "Is email ke liye koi password hint save nahi mila (Ya aapne Google Login use kiya hoga).";
-                    box.classList.remove('hidden');
-                }
-            } catch (err) {
-                console.error("Hint lookup error:", err);
-                showToast("Hint check nahi ho paya. Reset link try karein.", "error");
-            }
-        };
-
-        // Send Official Firebase Password Reset Email
-        window.sendPasswordResetEmailLink = async function() {
-            const email = document.getElementById('forgot-email').value.trim();
-            if (!email) {
-                showToast("Pehle apna registered email address dalein!", "error");
-                return;
-            }
-            if (!auth) return;
-            try {
-                await sendPasswordResetEmail(auth, email);
-                showToast("Password reset link aapke email (Inbox/Spam) par bhej diya gaya hai!", "success");
-            } catch (err) {
-                console.error("Reset email error:", err);
-                showToast(err.message || "Reset email nahi bheja ja saka.", "error");
-            }
-        };
-
-        // Handle Google Sign-In from Login Page
-        window.signInWithGoogleAccount = async function() {
-            if (!auth) return;
-            try {
-                await setPersistence(auth, browserLocalPersistence);
-                const provider = new GoogleAuthProvider();
-                provider.setCustomParameters({ prompt: 'select_account' });
-                const result = await signInWithPopup(auth, provider);
-                if (result.user) {
-                    await loadOrAssignShopProfile(result.user);
-                    showToast(`Welcome ${result.user.displayName || ''}! Shop ID ${currentShopId} active.`, "success");
-                }
-            } catch (err) {
-                console.error("Google Sign-In error:", err);
-                if (err.code !== 'auth/popup-closed-by-user') {
-                    showToast("Google Login failed: " + (err.message || "Try again"), "error");
-                }
-            }
-        };
-
-        // Logout Confirmation Modal Controls
-        window.openLogoutConfirmModal = function() {
-            document.getElementById('logout-confirm-modal').classList.remove('hidden');
-            lucide.createIcons();
-        };
-
-        window.closeLogoutConfirmModal = function() {
-            document.getElementById('logout-confirm-modal').classList.add('hidden');
-        };
-
-        window.confirmLogoutAccount = async function() {
-            closeLogoutConfirmModal();
-            if (!auth) return;
-            try {
-                if (unsubscribeJobs) {
-                    unsubscribeJobs();
-                    unsubscribeJobs = null;
-                }
-                jobsList = [];
-                await signOut(auth);
-                loggedInShopUser = null;
-                showAuthGateScreen();
-                switchAuthTab('login');
-                showToast("Aap safaltapoorvak logout ho gaye hain!", "success");
-            } catch (err) {
-                console.error("Logout error:", err);
-                showToast("Logout mein error aaya", "error");
-            }
-        };
-
-        // Initialize Firebase with Fixed App Name so Session Persists Across Refreshes
-        async function initCloudSync() {
-            try {
-                const existingApps = getApps();
-                const app = existingApps.length > 0 ? existingApps[0] : initializeApp(DEFAULT_CLOUD_CONFIG);
-                db = getFirestore(app);
-                auth = getAuth(app);
-
-                await setPersistence(auth, browserLocalPersistence);
-
-                onAuthStateChanged(auth, async (user) => {
-                    if (isQrCustomerSession) {
-                        // Customer QR Mode: no login screen needed
-                        if (!user) {
-                            await signInAnonymously(auth);
-                            return;
-                        }
-                        useFirebase = true;
-                        showMainDashboardShell();
-                        switchMode('customer');
-                        return;
-                    }
-
-                    // Shopkeeper Mode: require real authenticated account (Email or Google)
-                    if (user && !user.isAnonymous) {
-                        loggedInShopUser = user;
-                        useFirebase = true;
-                        await loadOrAssignShopProfile(user);
-                        showMainDashboardShell();
-                        switchMode('shop');
-                    } else {
-                        loggedInShopUser = null;
-                        showAuthGateScreen();
-                    }
-                });
-            } catch (err) {
-                console.error("Firebase init error:", err);
-                showAuthGateScreen();
-            }
+            } catch (_) {}
         }
 
         function getCustomerPortalUrl() {
-            let baseUrl = '';
-            const loc = window.location;
-            if (loc.href.startsWith('http://') || loc.href.startsWith('https://')) {
-                baseUrl = loc.href.split('?')[0].split('#')[0];
-            } else if (document.referrer && (document.referrer.startsWith('http://') || document.referrer.startsWith('https://'))) {
-                baseUrl = document.referrer.split('?')[0].split('#')[0];
-            } else {
-                baseUrl = 'https://abdurrahman14057.github.io/quickprint-shop/';
-            }
-            const separator = baseUrl.includes('?') ? '&' : '?';
-            return `${baseUrl}${separator}mode=customer&shop=${encodeURIComponent(currentShopId)}`;
+            const base = location.href.split('?')[0].split('#')[0];
+            return `${base}?mode=customer&shop=${encodeURIComponent(currentShopId)}`;
         }
 
         function generateShopQR() {
-            const qrContainer = document.getElementById('shop-qrcode');
-            if (!qrContainer) return;
-            qrContainer.innerHTML = '';
-
-            const customerUrl = getCustomerPortalUrl();
-
-            try {
-                new QRCode(qrContainer, {
-                    text: customerUrl,
-                    width: 184,
-                    height: 184,
-                    colorDark: "#0f172a",
-                    colorLight: "#ffffff",
-                    correctLevel: QRCode.CorrectLevel.M
-                });
-            } catch (e) {
-                qrContainer.innerHTML = `<div class="text-xs text-slate-400 text-center p-4">QR Ready</div>`;
-            }
+            const el = document.getElementById('shop-qrcode');
+            if (!el) return;
+            el.innerHTML = '';
+            new QRCode(el, { text: getCustomerPortalUrl(), width: 180, height: 180 });
         }
 
+        window.copyShopLink = function() {
+            navigator.clipboard.writeText(getCustomerPortalUrl());
+            showToast("Customer Link Copied!", "success");
+        };
+
         window.switchOrEditShopId = async function() {
-            const entered = prompt(
-                "Apna Custom Shop ID dalein (Ye permanently aapke account mein save ho jayega):",
-                currentShopId
-            );
-            if (!entered || !entered.trim()) return;
-            const cleaned = entered.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-            if (cleaned.length < 3) {
-                showToast("Kam se kam 3 characters ka Shop ID dalein", "error");
-                return;
+            const v = prompt("Naya Shop ID dalein:", currentShopId);
+            if (!v || v.trim().length < 3) return;
+            currentShopId = v.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+            localStorage.setItem('qp_unique_shop_id', currentShopId);
+            if (db && loggedInShopUser) {
+                await setDoc(doc(db, 'artifacts', appId, 'shop_owners', loggedInShopUser.uid), { shopId: currentShopId }, { merge: true });
             }
-            currentShopId = cleaned;
-            try { localStorage.setItem('qp_unique_shop_id', currentShopId); } catch (_) {}
-
-            if (useFirebase && db && loggedInShopUser) {
-                try {
-                    const userProfileRef = doc(db, 'artifacts', appId, 'shop_owners', loggedInShopUser.uid);
-                    await setDoc(userProfileRef, {
-                        shopId: currentShopId,
-                        updatedAt: Date.now()
-                    }, { merge: true });
-                } catch (err) {
-                    console.error("Failed to update Shop ID:", err);
-                }
-            }
-
-            syncShopIdUI();
-            jobsList = [];
-            isInitialSnapshot = true;
-            renderShopQueue();
+            document.getElementById('display-shop-id').textContent = currentShopId;
             generateShopQR();
-            if (useFirebase) {
-                listenToPrintJobs();
-            }
+            listenToPrintJobs();
             showToast(`Shop ID updated to ${currentShopId}`, "success");
         };
 
-        function playNewJobBeep() {
-            try {
-                const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                const osc = ctx.createOscillator();
-                osc.connect(ctx.destination);
-                osc.frequency.value = 880;
-                osc.start();
-                setTimeout(() => osc.stop(), 180);
-            } catch (_) {}
-        }
-
-        function getShopJobsCollectionRef() {
-            return collection(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs');
-        }
-
-        function getShopJobDocRef(jobId) {
-            return doc(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs', jobId);
-        }
-
-        function listenToPrintJobs() {
-            if (!useFirebase || !db || !auth.currentUser) return;
-            if (unsubscribeJobs) {
-                unsubscribeJobs();
-                unsubscribeJobs = null;
-            }
-            const jobsRef = getShopJobsCollectionRef();
-            unsubscribeJobs = onSnapshot(jobsRef, (snapshot) => {
-                const updated = [];
-                snapshot.forEach((docSnap) => {
-                    updated.push({ id: docSnap.id, ...docSnap.data() });
-                });
-                updated.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-                const now = Date.now();
-                const newPending = updated.find(j =>
-                    j.status === 'pending' &&
-                    !jobsList.some(old => old.id === j.id) &&
-                    (now - (j.createdAt || 0) < 120000)
-                );
-
-                jobsList = updated;
-                renderShopQueue();
-
-                if (!isInitialSnapshot && newPending) {
-                    playNewJobBeep();
-                    if (autoPrintEnabled && currentMode === 'shop') {
-                        approveAndPrintJob(newPending.id);
-                    }
-                }
-                isInitialSnapshot = false;
-            }, (error) => {
-                console.error("Firestore listener error:", error);
-            });
-        }
-
-        window.addEventListener('DOMContentLoaded', () => {
-            try {
-                const savedPin = sessionStorage.getItem('qp_admin_pin');
-                if (savedPin) adminPin = savedPin;
-            } catch (_) {}
-            const pinDisplay = document.getElementById('display-admin-pin');
-            if (pinDisplay) pinDisplay.textContent = adminPin;
-
-            syncShopIdUI();
-
-            const params = new URLSearchParams(window.location.search);
-            const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-            if (params.get('mode') === 'customer' || hashParams.get('mode') === 'customer') {
-                isQrCustomerSession = true;
-                isAdminUnlocked = false;
-                document.getElementById('nav-mode-switcher').classList.add('hidden');
-                document.getElementById('nav-shop-profile-box').classList.add('hidden');
-                const custBadge = document.getElementById('nav-customer-badge');
-                custBadge.classList.remove('hidden');
-                custBadge.classList.add('flex');
-                document.getElementById('nav-role-badge').textContent = 'Self-Service Print';
-            }
-
-            initCloudSync();
-            calculateEstimate();
-        });
-
-        window.requestShopMode = function() {
-            if (isAdminUnlocked) {
-                switchMode('shop');
-                return;
-            }
-            const modal = document.getElementById('admin-pin-modal');
-            const input = document.getElementById('admin-pin-input');
-            input.value = '';
-            modal.classList.remove('hidden');
-            setTimeout(() => input.focus(), 100);
-            lucide.createIcons();
-        };
-
-        window.closeAdminPinModal = function() {
-            document.getElementById('admin-pin-modal').classList.add('hidden');
-        };
-
-        window.verifyAdminPin = function() {
-            const entered = document.getElementById('admin-pin-input').value.trim();
-            if (entered === adminPin) {
-                isAdminUnlocked = true;
-                closeAdminPinModal();
-                switchMode('shop');
-                showToast("Shop PC Dashboard Unlocked", "success");
-            } else {
-                showToast("Galat Admin PIN! Dobara koshish karein.", "error");
-            }
-        };
-
-        window.changeAdminPin = function() {
-            const newPin = prompt("Naya 4-digit Shop Admin PIN dalein:", adminPin);
-            if (newPin && newPin.trim().length >= 4) {
-                adminPin = newPin.trim();
-                try { sessionStorage.setItem('qp_admin_pin', adminPin); } catch (_) {}
-                document.getElementById('display-admin-pin').textContent = adminPin;
-                showToast(`Admin PIN updated to ${adminPin}`, "success");
-            }
-        };
-
         window.switchMode = function(mode) {
-            if (mode === 'shop' && isQrCustomerSession && !isAdminUnlocked) {
-                requestShopMode();
-                return;
-            }
-            currentMode = mode;
-            const viewShop = document.getElementById('view-shop');
-            const viewCust = document.getElementById('view-customer');
-            const btnShop = document.getElementById('btn-mode-shop');
-            const btnCust = document.getElementById('btn-mode-customer');
-
-            if (mode === 'shop') {
-                viewShop.classList.remove('hidden');
-                viewCust.classList.add('hidden');
-                btnShop.className = "flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm";
-                btnCust.className = "flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900";
-                generateShopQR();
-                renderShopQueue();
-            } else {
-                if (isQrCustomerSession) isAdminUnlocked = false;
-                viewShop.classList.add('hidden');
-                viewCust.classList.remove('hidden');
-                btnCust.className = "flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm";
-                btnShop.className = "flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900";
-            }
+            document.getElementById('view-shop').classList.toggle('hidden', mode !== 'shop');
+            document.getElementById('view-customer').classList.toggle('hidden', mode !== 'customer');
+            document.getElementById('nav-shop-controls').classList.toggle('hidden', mode !== 'shop');
+            document.getElementById('nav-customer-controls').classList.toggle('hidden', mode !== 'customer');
+            document.getElementById('nav-customer-controls').classList.toggle('flex', mode === 'customer');
+            document.getElementById('cust-connected-shop-id').textContent = currentShopId;
+            if (mode === 'shop') generateShopQR();
             lucide.createIcons();
-        };
-
-        window.toggleAutoPrint = function() {
-            const checkbox = document.getElementById('toggle-auto-print');
-            const statusText = document.getElementById('auto-print-status');
-            autoPrintEnabled = checkbox.checked;
-            
-            if (autoPrintEnabled) {
-                statusText.textContent = "ACTIVE: New uploads will trigger print automatically!";
-                statusText.className = "text-xs text-emerald-400 font-semibold mt-2";
-                showToast("Auto-Approve & Print Mode Enabled (Pop-ups allow rakhein)", "success");
-            } else {
-                statusText.textContent = "Manual PC approval required before printing.";
-                statusText.className = "text-xs text-slate-400 mt-2";
-                showToast("Switched to Manual Approval Mode", "info");
-            }
-        };
-
-        window.copyShopLink = function() {
-            const customerUrl = getCustomerPortalUrl();
-            const tempInput = document.createElement('input');
-            tempInput.value = customerUrl;
-            document.body.appendChild(tempInput);
-            tempInput.select();
-            document.execCommand('copy');
-            document.body.removeChild(tempInput);
-            showToast(`Customer Link Copied (${currentShopId})!`, "success");
         };
 
         window.selectPrintSize = function(size) {
             selectedSize = size;
-            document.querySelectorAll('.size-card').forEach(card => {
-                if (card.dataset.size === size) {
-                    card.className = "size-card active text-left p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 transition-all";
-                } else {
-                    card.className = "size-card text-left p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-300 transition-all";
-                }
+            document.querySelectorAll('.size-card').forEach(b => {
+                b.className = b.dataset.size === size
+                    ? "size-card p-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 dark:bg-indigo-900/30 text-center text-xs font-bold"
+                    : "size-card p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-center text-xs font-bold";
             });
-
-            const aadhaarBox = document.getElementById('aadhaar-upload-box');
-            const generalBox = document.getElementById('general-upload-box');
-            const paperSelect = document.getElementById('print-paper');
-
-            if (size === 'aadhaar') {
-                aadhaarBox.classList.remove('hidden');
-                generalBox.classList.add('hidden');
-                paperSelect.value = 'pvc';
-            } else if (size === 'passport') {
-                aadhaarBox.classList.add('hidden');
-                generalBox.classList.remove('hidden');
-                paperSelect.value = 'glossy';
-            } else {
-                aadhaarBox.classList.add('hidden');
-                generalBox.classList.remove('hidden');
-                paperSelect.value = 'normal';
-            }
-            calculateEstimate();
-        };
-
-        window.selectColorMode = function(mode) {
-            selectedColor = mode;
-            const btnColor = document.getElementById('btn-color-color');
-            const btnBw = document.getElementById('btn-color-bw');
-
-            if (mode === 'color') {
-                btnColor.className = "p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 flex items-center gap-3 transition-all";
-                btnBw.className = "p-3 rounded-xl border-2 border-slate-200 flex items-center gap-3 transition-all";
-            } else {
-                btnBw.className = "p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 flex items-center gap-3 transition-all";
-                btnColor.className = "p-3 rounded-xl border-2 border-slate-200 flex items-center gap-3 transition-all";
-            }
-            calculateEstimate();
-        };
-
-        window.updateCopies = function(delta) {
-            const input = document.getElementById('print-copies');
-            let val = parseInt(input.value) + delta;
-            if (val < 1) val = 1;
-            if (val > 50) val = 50;
-            input.value = val;
-            copiesCount = val;
-            calculateEstimate();
+            document.getElementById('aadhaar-upload-box').classList.toggle('hidden', size !== 'aadhaar');
+            document.getElementById('general-upload-box').classList.toggle('hidden', size === 'aadhaar');
         };
 
         window.calculateEstimate = function() {
-            const paper = document.getElementById('print-paper').value;
-            let baseRate = selectedColor === 'color' ? 10 : 3;
-            if (selectedSize === 'passport') baseRate = 30;
-            if (selectedSize === 'legal') baseRate = selectedColor === 'color' ? 15 : 5;
-
-            let paperAddon = 0;
-            if (paper === 'glossy') paperAddon = 10;
-            if (paper === 'pvc') paperAddon = 30;
-
-            const pages = (selectedSize !== 'aadhaar' && selectedSize !== 'passport') ? (uploadedFiles.pageCount || 1) : 1;
-            const pageLabel = document.getElementById('cust-page-count-label');
-            if (pageLabel) {
-                pageLabel.textContent = pages > 1 ? `(${pages} Pages)` : '';
-            }
-
-            const total = (baseRate * pages * copiesCount) + paperAddon;
-            document.getElementById('cust-price-estimate').textContent = `₹${total}`;
+            const c = document.getElementById('cust-color')?.value || 'bw';
+            const s = document.getElementById('cust-side')?.value || 'single';
+            const copies = parseInt(document.getElementById('print-copies')?.value || '1');
+            const total = (shopRates[`${c}_${s}`] || 1) * copies;
+            const el = document.getElementById('cust-price-estimate');
+            if (el) el.textContent = `₹${total}`;
             return total;
         };
 
-        function compressImage(file, maxWidth = 800) {
-            return new Promise((resolve) => {
-                if (!file.type.startsWith('image/')) {
-                    resolve(null);
-                    return;
-                }
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const canvas = document.createElement('canvas');
-                        let width = img.width;
-                        let height = img.height;
-                        if (width > maxWidth) {
-                            height = Math.round((height * maxWidth) / width);
-                            width = maxWidth;
-                        }
-                        canvas.width = width;
-                        canvas.height = height;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, width, height);
-                        resolve(canvas.toDataURL('image/jpeg', 0.75));
-                    };
-                    img.src = e.target.result;
-                };
-                reader.readAsDataURL(file);
-            });
-        }
-
-        async function extractPdfPagesAsImages(file) {
-            if (!window.pdfjsLib) {
-                throw new Error("PDF engine not loaded");
-            }
-            const arrayBuffer = await file.arrayBuffer();
-            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-            const totalPages = pdf.numPages;
-            const maxPagesToRender = Math.min(totalPages, 12);
-            const scale = totalPages > 4 ? 1.15 : 1.45;
-            const quality = totalPages > 4 ? 0.62 : 0.78;
-            const pageImages = [];
-
-            for (let pageNum = 1; pageNum <= maxPagesToRender; pageNum++) {
-                const page = await pdf.getPage(pageNum);
-                const viewport = page.getViewport({ scale });
-                const canvas = document.createElement('canvas');
-                const ctx = canvas.getContext('2d');
-                canvas.width = viewport.width;
-                canvas.height = viewport.height;
-
-                await page.render({ canvasContext: ctx, viewport }).promise;
-                pageImages.push(canvas.toDataURL('image/jpeg', quality));
-            }
-            return { pageImages, totalPages };
-        }
-
-        window.handleFileSelect = async function(event, slot) {
+        // Image Cropper.js Logic
+        window.openCropperFromFile = function(event, slot) {
             const file = event.target.files[0];
             if (!file) return;
-
-            if (slot === 'front' || slot === 'back') {
-                const compressed = await compressImage(file, 700);
-                uploadedFiles[slot] = compressed;
-                const imgEl = document.getElementById(`preview-${slot}-img`);
-                const placeEl = document.getElementById(`preview-${slot}-placeholder`);
-                imgEl.src = compressed;
-                imgEl.classList.remove('hidden');
-                placeEl.classList.add('hidden');
-            } else {
-                uploadedFiles.generalName = file.name;
-                uploadedFiles.general = null;
-                uploadedFiles.pdfPages = [];
-                uploadedFiles.pageCount = 1;
-
-                const infoEl = document.getElementById('general-file-info');
-                const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-
-                if (isPdf) {
-                    infoEl.innerHTML = `
-                        <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mb-2 animate-pulse">
-                            <i data-lucide="loader" class="w-6 h-6"></i>
-                        </div>
-                        <span class="text-sm font-bold text-slate-800 break-all px-2">${escapeHtml(file.name)}</span>
-                        <span class="text-xs text-amber-700 font-semibold mt-1">PDF pages process ho rahe hain, kripya rukhein...</span>
-                    `;
-                    lucide.createIcons();
-
-                    try {
-                        const { pageImages, totalPages } = await extractPdfPagesAsImages(file);
-                        uploadedFiles.pdfPages = pageImages;
-                        uploadedFiles.general = pageImages[0] || null;
-                        uploadedFiles.pageCount = pageImages.length;
-
-                        const limitNote = totalPages > 12 ? ` (First 12 of ${totalPages} pages ready)` : ` (${pageImages.length} ${pageImages.length > 1 ? 'Pages' : 'Page'})`;
-                        infoEl.innerHTML = `
-                            <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-2">
-                                <i data-lucide="file-check" class="w-6 h-6"></i>
-                            </div>
-                            <span class="text-sm font-bold text-slate-800 break-all px-2">${escapeHtml(file.name)}</span>
-                            <span class="text-xs text-emerald-600 font-semibold mt-1">PDF Ready to Print${limitNote}! Tap to change</span>
-                        `;
-                        calculateEstimate();
-                    } catch (err) {
-                        console.error("PDF processing error:", err);
-                        showToast("PDF read nahi ho paya. Kripya valid PDF file chunein.", "error");
-                        infoEl.innerHTML = `
-                            <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mb-2">
-                                <i data-lucide="alert-circle" class="w-6 h-6"></i>
-                            </div>
-                            <span class="text-sm font-bold text-rose-800">PDF Load Error</span>
-                            <span class="text-xs text-rose-600 mt-1">Tap karke dobara file select karein</span>
-                        `;
-                    }
-                    lucide.createIcons();
-                } else {
-                    const compressed = await compressImage(file, 900);
-                    uploadedFiles.general = compressed;
-                    uploadedFiles.pdfPages = compressed ? [compressed] : [];
-                    uploadedFiles.pageCount = 1;
-                    
-                    infoEl.innerHTML = `
-                        <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-2">
-                            <i data-lucide="file-check" class="w-6 h-6"></i>
-                        </div>
-                        <span class="text-sm font-bold text-slate-800 break-all px-2">${escapeHtml(file.name)}</span>
-                        <span class="text-xs text-emerald-600 font-semibold mt-1">Ready to print! Tap to change</span>
-                    `;
-                    calculateEstimate();
-                    lucide.createIcons();
-                }
+            activeCropSlot = slot;
+            uploadedFiles.fileName = file.name;
+            if (file.type === 'application/pdf') {
+                document.getElementById('general-file-info').textContent = `PDF Ready: ${file.name}`;
+                return;
             }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = document.getElementById('crop-image-target');
+                img.src = e.target.result;
+                document.getElementById('crop-modal').classList.remove('hidden');
+                if (cropper) cropper.destroy();
+                cropper = new Cropper(img, { viewMode: 1, autoCropArea: 0.9 });
+            };
+            reader.readAsDataURL(file);
+        };
+        window.rotateCropper = (deg) => cropper && cropper.rotate(deg);
+        window.closeCropModal = () => document.getElementById('crop-modal').classList.add('hidden');
+        window.applyCrop = function() {
+            if (!cropper) return;
+            const dataUrl = cropper.getCroppedCanvas({ maxWidth: 900 }).toDataURL('image/jpeg', 0.8);
+            uploadedFiles[activeCropSlot] = dataUrl;
+            if (activeCropSlot === 'front' || activeCropSlot === 'back') {
+                const imgEl = document.getElementById(`preview-${activeCropSlot}-img`);
+                imgEl.src = dataUrl; imgEl.classList.remove('hidden');
+                document.getElementById(`preview-${activeCropSlot}-placeholder`).classList.add('hidden');
+            } else {
+                document.getElementById('general-file-info').textContent = `✓ Cropped: ${uploadedFiles.fileName}`;
+            }
+            closeCropModal();
+            showToast("Photo cropped successfully!", "success");
         };
 
         window.submitPrintJob = async function() {
-            const custName = document.getElementById('cust-name').value.trim() || 'Walk-in Customer';
-            const note = document.getElementById('cust-note').value.trim();
-            const paper = document.getElementById('print-paper').value;
-            const price = calculateEstimate();
-
             if (selectedSize === 'aadhaar' && !uploadedFiles.front && !uploadedFiles.back) {
-                showToast("Kripya Aadhaar ka Front ya Back photo upload karein!", "error");
-                return;
+                showToast("Pehle Front ya Back photo select karke crop karein!", "error"); return;
             }
-            if (selectedSize !== 'aadhaar' && !uploadedFiles.general && (!uploadedFiles.pdfPages || uploadedFiles.pdfPages.length === 0)) {
-                showToast("Kripya print karne ke liye koi PDF ya photo select karein!", "error");
-                return;
+            if (selectedSize !== 'aadhaar' && !uploadedFiles.general) {
+                showToast("Pehle photo select karke crop karein!", "error"); return;
             }
-
-            const btn = document.getElementById('btn-submit-job');
-            btn.disabled = true;
-            btn.innerHTML = `<span>Sending...</span>`;
-
-            const newJob = {
+            const job = {
                 shopId: currentShopId,
-                customerName: custName,
+                customerName: document.getElementById('cust-name').value.trim() || 'Customer',
                 sizeType: selectedSize,
-                colorMode: selectedColor,
-                copies: copiesCount,
-                paperType: paper,
-                note: note,
-                price: price,
+                colorMode: document.getElementById('cust-color').value,
+                sideMode: document.getElementById('cust-side').value,
+                copies: parseInt(document.getElementById('print-copies').value || '1'),
+                note: document.getElementById('cust-note').value.trim(),
+                price: calculateEstimate(),
                 status: 'pending',
                 frontImg: uploadedFiles.front || '',
                 backImg: uploadedFiles.back || '',
                 generalImg: uploadedFiles.general || '',
-                pdfPages: uploadedFiles.pdfPages || [],
-                pageCount: uploadedFiles.pageCount || 1,
-                fileName: uploadedFiles.generalName || 'ID_Card_Both_Side.jpg',
                 createdAt: Date.now()
             };
+            await addDoc(collection(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs'), job);
+            document.getElementById('customer-status-tracker').classList.remove('hidden');
+            showToast("Document Shop PC par bhej diya gaya!", "success");
+        };
 
+        // Auth Handlers
+        window.handleEmailRegister = async function(e) {
+            e.preventDefault();
+            const shopName = document.getElementById('reg-shop-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const hint = document.getElementById('reg-hint').value.trim();
             try {
-                if (useFirebase && db && auth.currentUser) {
-                    const jobsRef = getShopJobsCollectionRef();
-                    await addDoc(jobsRef, newJob);
-                } else {
-                    newJob.id = 'job-' + Date.now();
-                    jobsList.unshift(newJob);
-                }
-
-                document.getElementById('customer-status-tracker').classList.remove('hidden');
-                showToast(`Document ${currentShopId} PC par bhej diya gaya hai!`, "success");
-            } catch (err) {
-                console.error(err);
-                showToast("Upload failed (File size zyada ho sakta hai). Chhoti file try karein.", "error");
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span>Send to Printer</span>`;
-                lucide.createIcons();
-            }
+                await setPersistence(auth, browserLocalPersistence);
+                const cred = await createUserWithEmailAndPassword(auth, email, password);
+                await updateProfile(cred.user, { displayName: shopName });
+                await setDoc(doc(db, 'artifacts', appId, 'shop_owners', cred.user.uid), { shopId: currentShopId, shopName, email, passwordHint: hint }, { merge: true });
+                await setDoc(doc(db, 'artifacts', appId, 'password_hints', email.toLowerCase()), { hint }, { merge: true });
+                showToast("Account created!", "success");
+            } catch (err) { showToast(err.message, "error"); }
         };
 
-        window.resetCustomerForm = function() {
-            uploadedFiles = { front: null, back: null, general: null, pdfPages: [], pageCount: 1, generalName: '' };
-            document.getElementById('cust-note').value = '';
-            document.getElementById('customer-status-tracker').classList.add('hidden');
-            
-            ['front', 'back'].forEach(slot => {
-                document.getElementById(`preview-${slot}-img`).classList.add('hidden');
-                document.getElementById(`preview-${slot}-placeholder`).classList.remove('hidden');
+        window.handleEmailLogin = async function(e) {
+            e.preventDefault();
+            try {
+                await setPersistence(auth, browserLocalPersistence);
+                await signInWithEmailAndPassword(auth, document.getElementById('login-email').value.trim(), document.getElementById('login-password').value);
+                showToast("Login successful!", "success");
+            } catch (err) { showToast("Galat Email ya Password!", "error"); }
+        };
+
+        window.signInWithGoogleAccount = async function() {
+            try {
+                await setPersistence(auth, browserLocalPersistence);
+                await signInWithPopup(auth, new GoogleAuthProvider());
+            } catch (err) { if (err.code !== 'auth/popup-closed-by-user') showToast(err.message, "error"); }
+        };
+
+        window.checkSavedPasswordHint = async function() {
+            const email = document.getElementById('forgot-email').value.trim().toLowerCase();
+            if (!email) return showToast("Email dalein!", "error");
+            if (!auth.currentUser) await signInAnonymously(auth);
+            const snap = await getDoc(doc(db, 'artifacts', appId, 'password_hints', email));
+            document.getElementById('recovered-hint-text').textContent = snap.exists() ? snap.data().hint : "Is email ke liye hint nahi mila.";
+            document.getElementById('recovered-hint-box').classList.remove('hidden');
+        };
+
+        window.sendPasswordResetEmailLink = async function() {
+            const email = document.getElementById('forgot-email').value.trim();
+            if (!email) return showToast("Email dalein!", "error");
+            await sendPasswordResetEmail(auth, email);
+            showToast("Reset link email par bhej diya gaya!", "success");
+        };
+
+        window.openLogoutConfirmModal = () => document.getElementById('logout-confirm-modal').classList.remove('hidden');
+        window.confirmLogoutAccount = async function() {
+            document.getElementById('logout-confirm-modal').classList.add('hidden');
+            if (unsubscribeJobs) unsubscribeJobs();
+            await signOut(auth);
+            showToast("Logout ho gaya!", "success");
+        };
+
+        window.toggleAutoPrint = function() {
+            autoPrintEnabled = document.getElementById('toggle-auto-print').checked;
+            document.getElementById('auto-print-status').textContent = autoPrintEnabled ? "ACTIVE: Auto-print enabled!" : "Manual approval required.";
+        };
+
+        function listenToPrintJobs() {
+            if (unsubscribeJobs) unsubscribeJobs();
+            unsubscribeJobs = onSnapshot(collection(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs'), (snap) => {
+                jobsList = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                renderQueue();
             });
-            document.getElementById('general-file-info').innerHTML = `
-                <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mb-2">
-                    <i data-lucide="upload-cloud" class="w-6 h-6"></i>
-                </div>
-                <span class="text-sm font-bold text-slate-800">PDF ya Photo Select Karein</span>
-                <span class="text-xs text-slate-500 mt-1">Supports Multi-page PDF, JPG, PNG</span>
-            `;
-            calculateEstimate();
-            lucide.createIcons();
-        };
-
-        window.addDemoJob = async function() {
-            const demoFront = "data:image/svg+xml;utf8," + encodeURIComponent(`
-                <svg xmlns="http://www.w3.org/2000/svg" width="340" height="215" viewBox="0 0 340 215">
-                    <rect width="340" height="215" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-                    <rect width="340" height="36" rx="12" fill="#f97316"/>
-                    <text x="170" y="23" font-family="sans-serif" font-size="14" font-weight="bold" fill="white" text-anchor="middle">GOVERNMENT OF INDIA - ID CARD (FRONT)</text>
-                    <rect x="20" y="55" width="75" height="90" rx="6" fill="#e2e8f0"/>
-                    <circle cx="57" cy="85" r="16" fill="#94a3b8"/>
-                    <path d="M32 135 Q57 105 82 135" fill="#94a3b8"/>
-                    <text x="115" y="75" font-family="sans-serif" font-size="14" font-weight="bold" fill="#0f172a">Name: Aarav Sharma</text>
-                    <text x="115" y="98" font-family="sans-serif" font-size="12" fill="#475569">DOB: 14/08/1998</text>
-                    <text x="115" y="120" font-family="sans-serif" font-size="12" fill="#475569">Gender: MALE</text>
-                    <text x="170" y="185" font-family="monospace" font-size="16" font-weight="bold" fill="#0f172a" text-anchor="middle">SAMPLE CARD PREVIEW</text>
-                </svg>
-            `);
-
-            const demoBack = "data:image/svg+xml;utf8," + encodeURIComponent(`
-                <svg xmlns="http://www.w3.org/2000/svg" width="340" height="215" viewBox="0 0 340 215">
-                    <rect width="340" height="215" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-                    <rect width="340" height="36" rx="12" fill="#16a34a"/>
-                    <text x="170" y="23" font-family="sans-serif" font-size="14" font-weight="bold" fill="white" text-anchor="middle">IDENTIFICATION AUTHORITY (BACK)</text>
-                    <text x="20" y="68" font-family="sans-serif" font-size="12" font-weight="bold" fill="#0f172a">Address:</text>
-                    <text x="20" y="88" font-family="sans-serif" font-size="11" fill="#334155">S/O Rajesh Sharma, House No. 42,</text>
-                    <text x="20" y="106" font-family="sans-serif" font-size="11" fill="#334155">Station Road, Near City Post Office,</text>
-                    <text x="20" y="124" font-family="sans-serif" font-size="11" fill="#334155">Siddharthnagar - 272207</text>
-                    <rect x="245" y="60" width="70" height="70" fill="#0f172a"/>
-                    <rect x="253" y="68" width="54" height="54" fill="white"/>
-                    <rect x="261" y="76" width="38" height="38" fill="#0f172a"/>
-                    <text x="170" y="185" font-family="monospace" font-size="16" font-weight="bold" fill="#0f172a" text-anchor="middle">SAMPLE CARD PREVIEW</text>
-                </svg>
-            `);
-
-            const demoJob = {
-                shopId: currentShopId,
-                customerName: "Aarav Sharma (Demo)",
-                sizeType: "aadhaar",
-                colorMode: "color",
-                copies: 1,
-                paperType: "pvc",
-                note: "Both side smart card size print + lamination",
-                price: 40,
-                status: "pending",
-                frontImg: demoFront,
-                backImg: demoBack,
-                generalImg: "",
-                pdfPages: [],
-                pageCount: 1,
-                fileName: "ID_Card_Both_Side.jpg",
-                createdAt: Date.now()
-            };
-
-            if (useFirebase && db && auth.currentUser) {
-                const jobsRef = getShopJobsCollectionRef();
-                await addDoc(jobsRef, demoJob);
-            } else {
-                demoJob.id = 'demo-' + Date.now();
-                jobsList.unshift(demoJob);
-                renderShopQueue();
-                if (autoPrintEnabled) {
-                    approveAndPrintJob(demoJob.id);
-                }
-            }
-        };
-
-        function renderShopQueue() {
-            const container = document.getElementById('print-queue-list');
-            
-            const pendingCount = jobsList.filter(j => j.status === 'pending').length;
-            const printedJobs = jobsList.filter(j => j.status === 'printed');
-            const totalRev = printedJobs.reduce((sum, j) => sum + (j.price || 0), 0);
-
-            document.getElementById('stat-pending').textContent = pendingCount;
-            document.getElementById('stat-printed').textContent = printedJobs.length;
-            document.getElementById('stat-revenue').textContent = `₹${totalRev}`;
-
-            if (jobsList.length === 0) {
-                container.innerHTML = `
-                    <div id="empty-queue-state" class="p-12 text-center">
-                        <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                            <i data-lucide="inbox" class="w-8 h-8"></i>
-                        </div>
-                        <h3 class="text-base font-bold text-slate-800">Abhi koi print request nahi hai</h3>
-                        <p class="text-sm text-slate-500 max-w-sm mx-auto mt-1">Jab koi customer aapka QR scan karke document upload karega, toh wo sirf isi dashboard par dikhega.</p>
-                    </div>
-                `;
-                lucide.createIcons();
-                return;
-            }
-
-            container.innerHTML = jobsList.map(job => {
-                const sizeLabels = {
-                    aadhaar: '🪪 Aadhaar Both-Side Card',
-                    a4: '📄 A4 Document',
-                    passport: '🖼️ Passport Photo Sheet',
-                    legal: '📑 Legal / A3 Sheet'
-                };
-                const isPending = job.status === 'pending';
-                const timeStr = new Date(job.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                const totalPages = (job.pdfPages && job.pdfPages.length > 0) ? job.pdfPages.length : (job.pageCount || 1);
-                const pageBadge = totalPages > 1 ? ` • ${totalPages} Pages` : '';
-
-                return `
-                    <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/80 transition-colors">
-                        <div class="flex items-start gap-3.5">
-                            <div class="w-12 h-12 rounded-xl ${isPending ? 'bg-indigo-100 text-indigo-600' : 'bg-emerald-100 text-emerald-600'} flex items-center justify-center shrink-0 font-bold text-lg">
-                                ${job.sizeType === 'aadhaar' ? '🪪' : job.sizeType === 'passport' ? '🖼️' : '📄'}
-                            </div>
-                            <div>
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <h4 class="font-bold text-slate-900 text-sm">${escapeHtml(job.customerName)}</h4>
-                                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${isPending ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
-                                        ${isPending ? 'Pending Approval' : 'Printed'}
-                                    </span>
-                                    <span class="text-xs text-slate-400">• ${timeStr}</span>
-                                </div>
-                                <p class="text-xs font-medium text-slate-700 mt-1">
-                                    ${sizeLabels[job.sizeType] || 'Document'}${pageBadge} • 
-                                    <span class="uppercase font-bold ${job.colorMode === 'color' ? 'text-indigo-600' : 'text-slate-600'}">${job.colorMode === 'color' ? 'Color' : 'B&W'}</span> • 
-                                    <span>${job.copies} ${job.copies > 1 ? 'Copies' : 'Copy'}</span>
-                                </p>
-                                ${job.fileName && job.sizeType !== 'aadhaar' ? `<p class="text-[11px] text-slate-400 mt-0.5 font-mono truncate max-w-xs">${escapeHtml(job.fileName)}</p>` : ''}
-                                ${job.note ? `<p class="text-xs text-amber-700 bg-amber-50 px-2 py-0.5 rounded mt-1.5 inline-block border border-amber-200">Note: ${escapeHtml(job.note)}</p>` : ''}
-                            </div>
-                        </div>
-
-                        <div class="flex items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-                            <span class="font-extrabold text-base text-slate-900 mr-2">₹${job.price || 0}</span>
-                            <button onclick="openPreviewModal('${job.id}')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors flex items-center gap-1.5">
-                                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                <span>Preview</span>
-                            </button>
-                            <button onclick="approveAndPrintJob('${job.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold ${isPending ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} transition-colors flex items-center gap-1.5">
-                                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                                <span>${isPending ? 'Approve & Print' : 'Re-Print'}</span>
-                            </button>
-                            <button onclick="deleteJob('${job.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Delete">
-                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            lucide.createIcons();
         }
 
-        function buildPrintLayoutHTML(job, isForPrint = false) {
-            const bwFilter = job.colorMode === 'bw' ? 'filter: grayscale(100%);' : '';
-
-            if (job.sizeType === 'aadhaar') {
-                return `
-                    <div style="display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: ${isForPrint ? '10mm' : '10px'}; ${bwFilter}">
-                        ${!isForPrint ? `
-                            <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">
-                                Smart ID Card Layout (85.6mm × 54mm Standard)
-                            </div>
-                        ` : ''}
-                        <div style="display: flex; flex-wrap: wrap; gap: 14px; justify-content: center;">
-                            ${job.frontImg ? `
-                                <div style="width: 85.6mm; height: 54mm; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #fff;">
-                                    <img src="${job.frontImg}" style="width: 100%; height: 100%; object-fit: fill;" alt="ID Front">
-                                </div>
-                            ` : ''}
-                            ${job.backImg ? `
-                                <div style="width: 85.6mm; height: 54mm; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #fff;">
-                                    <img src="${job.backImg}" style="width: 100%; height: 100%; object-fit: fill;" alt="ID Back">
-                                </div>
-                            ` : ''}
-                        </div>
-                    </div>
-                `;
-            }
-
-            if (job.sizeType === 'passport' && job.generalImg) {
-                const photos = Array(12).fill(0).map(() => `
-                    <div style="width: 100%; height: 100%; border: 0.5px solid #cbd5e1; overflow: hidden; background: #fff;">
-                        <img src="${job.generalImg}" style="width: 100%; height: 100%; object-fit: cover; display: block;" alt="Passport Photo">
-                    </div>
-                `).join('');
-                return `
-                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; ${bwFilter}">
-                        ${!isForPrint ? `
-                            <div style="font-size: 11px; color: #64748b; font-weight: 600; text-align: center; margin-bottom: 10px;">
-                                4×6 Inch Portrait Photo Sheet (12 Passport Photos • 3×4 Grid)
-                            </div>
-                        ` : ''}
-                        <div style="width: 4in; height: 6in; padding: 3mm; background: #fff; ${!isForPrint ? 'border: 1px dashed #94a3b8;' : ''} display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); gap: 2.5mm; box-sizing: border-box;">
-                            ${photos}
-                        </div>
-                    </div>
-                `;
-            }
-
-            if (job.pdfPages && job.pdfPages.length > 0) {
-                return `
-                    <div style="${bwFilter}">
-                        ${job.pdfPages.map((pageSrc, index) => `
-                            <div style="${isForPrint ? `width: 100%; height: 296mm; padding: 6mm; display: flex; align-items: center; justify-content: center; page-break-after: ${index < job.pdfPages.length - 1 ? 'always' : 'auto'};` : 'padding: 8px; margin-bottom: 12px; border-bottom: 1px dashed #cbd5e1; text-align: center;'}">
-                                ${!isForPrint ? `<div style="font-size: 10px; color: #64748b; font-weight: 700; margin-bottom: 4px;">Page ${index + 1} of ${job.pdfPages.length}</div>` : ''}
-                                <img src="${pageSrc}" style="max-width: 100%; max-height: ${isForPrint ? '282mm' : '440px'}; object-fit: contain; display: block; margin: 0 auto;" alt="Page ${index + 1}">
-                            </div>
-                        `).join('')}
-                    </div>
-                `;
-            }
-
-            if (job.generalImg) {
-                return `
-                    <div style="padding: ${isForPrint ? '8mm' : '10px'}; text-align: center; ${bwFilter}">
-                        <img src="${job.generalImg}" style="max-width: 100%; max-height: ${isForPrint ? '275mm' : '460px'}; object-fit: contain;" alt="Document Preview">
-                    </div>
-                `;
-            }
-
-            return `
-                <div style="padding: 32px; text-align: center; border: 1px dashed #cbd5e1; border-radius: 12px;">
-                    <p style="font-weight: 700; font-size: 16px; color: #0f172a;">${escapeHtml(job.fileName || 'Document File')}</p>
-                    <p style="font-size: 12px; color: #64748b; margin-top: 6px;">Ready for ${job.sizeType.toUpperCase()} (${job.colorMode.toUpperCase()}) printing • ${job.copies} copy</p>
-                </div>
-            `;
-        }
-
-        window.openPreviewModal = function(jobId) {
-            const job = jobsList.find(j => j.id === jobId);
-            if (!job) return;
-
-            const modal = document.getElementById('preview-modal');
-            const canvas = document.getElementById('modal-paper-canvas');
-            const meta = document.getElementById('modal-job-meta');
-            const approveBtn = document.getElementById('modal-btn-approve-print');
-
-            canvas.innerHTML = buildPrintLayoutHTML(job, false);
-            const totalPages = (job.pdfPages && job.pdfPages.length > 0) ? job.pdfPages.length : 1;
-            meta.textContent = `Customer: ${job.customerName} | Size: ${job.sizeType.toUpperCase()} | Pages: ${totalPages} | Mode: ${job.colorMode.toUpperCase()} | Copies: ${job.copies} | Charge: ₹${job.price}`;
-            
-            approveBtn.onclick = () => {
-                closePreviewModal();
-                approveAndPrintJob(job.id);
-            };
-
-            modal.classList.remove('hidden');
-            lucide.createIcons();
-        };
-
-        window.closePreviewModal = function() {
-            document.getElementById('preview-modal').classList.add('hidden');
-        };
-
-        window.updateSelectedPrinter = function() {
-            const select = document.getElementById('shop-printer-select');
-            selectedPrinterName = select.value;
-            showToast(`Active Printer: ${selectedPrinterName}`, 'info');
-        };
-
-        window.testPrinterConnection = function() {
-            const testHTML = `
-                <div style="font-family: sans-serif; text-align: center; padding: 40px; border: 2px dashed #94a3b8; border-radius: 12px; max-width: 450px; margin: 20px auto;">
-                    <h2 style="margin: 0 0 8px; color: #0f172a;">QuickPrint QR - Printer Test Page</h2>
-                    <p style="margin: 0 0 16px; color: #475569; font-size: 13px;">Selected Profile: <strong>${escapeHtml(selectedPrinterName)}</strong></p>
-                    <p style="margin: 0; color: #16a34a; font-weight: bold; font-size: 14px;">✓ Printer connection & page alignment OK!</p>
-                </div>
-            `;
-            triggerSystemPrint(testHTML, 'Printer Test Page');
-        };
-
-        function triggerSystemPrint(contentHTML, docTitle = '') {
-            const printWin = window.open('', '_blank', 'width=850,height=700');
-            if (printWin) {
-                printWin.document.open();
-                printWin.document.write(`
-                    <!DOCTYPE html>
-                    <html>
-                    <head>
-                        <title>${escapeHtml(docTitle)}</title>
-                        <style>
-                            @page { margin: 0; }
-                            * { box-sizing: border-box; }
-                            body {
-                                font-family: 'Inter', Arial, sans-serif;
-                                margin: 0;
-                                padding: 16px;
-                                background: #fff;
-                                color: #0f172a;
-                            }
-                            .print-toolbar {
-                                display: flex; justify-content: space-between; align-items: center;
-                                background: #f1f5f9; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px;
-                                border: 1px solid #cbd5e1;
-                            }
-                            .print-btn {
-                                background: #4f46e5; color: #fff; border: none; padding: 10px 18px;
-                                border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px;
-                            }
-                            @media print {
-                                .print-toolbar { display: none !important; }
-                                html, body { margin: 0 !important; padding: 0 !important; width: 100%; }
-                            }
-                        </style>
-                    </head>
-                    <body>
-                        <div class="print-toolbar">
-                            <div>
-                                <div style="font-weight: 700; font-size: 14px;">Target Printer: ${escapeHtml(selectedPrinterName)}</div>
-                                <div style="font-size: 12px; color: #64748b;">Clean print mode enabled (No date/header/extra page)</div>
-                            </div>
-                            <button class="print-btn" onclick="window.print()">🖨️ Print Now (Ctrl+P)</button>
-                        </div>
-                        <div id="print-sheet-content">${contentHTML}</div>
-                        <script>
-                            window.onload = function() {
-                                setTimeout(function() {
-                                    window.focus();
-                                    window.print();
-                                }, 400);
-                            };
-                        <\/script>
-                    </body>
-                    </html>
-                `);
-                printWin.document.close();
-            } else {
-                const printArea = document.getElementById('print-area');
-                printArea.innerHTML = contentHTML;
-                printArea.classList.remove('hidden');
-                setTimeout(() => {
-                    window.focus();
-                    window.print();
-                    printArea.classList.add('hidden');
-                }, 400);
-            }
-        }
-
-        window.approveAndPrintJob = async function(jobId) {
-            const job = jobsList.find(j => j.id === jobId);
-            if (!job) return;
-
-            job.status = 'printed';
-            renderShopQueue();
-
-            if (useFirebase && db && auth.currentUser && !jobId.startsWith('demo-') && !jobId.startsWith('job-')) {
-                try {
-                    const jobRef = getShopJobDocRef(jobId);
-                    await updateDoc(jobRef, { status: 'printed' });
-                } catch (err) {
-                    console.error("Failed to update job status:", err);
-                }
-            }
-
-            let copiesHTML = '';
-            const count = Math.min(job.copies || 1, 20);
-            const cleanSheet = buildPrintLayoutHTML(job, true);
-            for (let i = 0; i < count; i++) {
-                const breakStyle = i < count - 1 ? 'page-break-after: always;' : '';
-                copiesHTML += `<div style="${breakStyle}">${cleanSheet}</div>`;
-            }
-
-            showToast(`Opening printer (${selectedPrinterName}) for ${job.customerName}...`, 'success');
-            triggerSystemPrint(copiesHTML, '');
-        };
-
-        window.deleteJob = async function(jobId) {
-            jobsList = jobsList.filter(j => j.id !== jobId);
-            renderShopQueue();
-
-            if (useFirebase && db && auth.currentUser && !jobId.startsWith('demo-') && !jobId.startsWith('job-')) {
-                try {
-                    await deleteDoc(getShopJobDocRef(jobId));
-                } catch (err) {
-                    console.error("Error deleting job:", err);
-                }
-            }
-            showToast("Print job removed", "info");
-        };
-
-        window.clearCompletedJobs = async function() {
+        function renderQueue() {
+            const pending = jobsList.filter(j => j.status === 'pending').length;
             const printed = jobsList.filter(j => j.status === 'printed');
-            jobsList = jobsList.filter(j => j.status !== 'printed');
-            renderShopQueue();
+            const rev = printed.reduce((s, j) => s + (j.price || 0), 0);
+            document.getElementById('stat-pending').textContent = pending;
+            document.getElementById('stat-printed').textContent = printed.length;
+            document.getElementById('stat-revenue').textContent = `₹${rev}`;
+            document.getElementById('license-usage-text').textContent = `${printed.length} / 50 Pages printed this month`;
+            document.getElementById('license-bar').style.width = `${Math.min(100, (printed.length / 50) * 100)}%`;
 
-            if (useFirebase && db && auth.currentUser) {
-                for (const job of printed) {
-                    if (!job.id.startsWith('demo-') && !job.id.startsWith('job-')) {
-                        try {
-                            await deleteDoc(getShopJobDocRef(job.id));
-                        } catch (err) {
-                            console.error("Error clearing printed job:", err);
-                        }
-                    }
-                }
-            }
-            showToast("Completed print jobs cleared", "info");
+            const box = document.getElementById('print-queue-list');
+            if (!jobsList.length) { box.innerHTML = `<div class="p-12 text-center text-sm text-slate-500">Abhi koi print request nahi hai.</div>`; return; }
+            box.innerHTML = jobsList.map(j => `
+                <div class="p-4 flex items-center justify-between gap-3 flex-wrap">
+                    <div>
+                        <div class="font-bold text-sm">${j.customerName} <span class="text-[11px] px-2 py-0.5 rounded-full ${j.status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${j.status}</span></div>
+                        <div class="text-xs text-slate-500 mt-0.5">${(j.sizeType || 'doc').toUpperCase()} • ${(j.colorMode || 'bw').toUpperCase()} • ${(j.sideMode || 'single').toUpperCase()} • ${j.copies || 1} Copy • ₹${j.price || 0}</div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="approveAndPrint('${j.id}')" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Approve & Print</button>
+                        <button onclick="deleteJob('${j.id}')" class="px-2.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.approveAndPrint = async function(id) {
+            const job = jobsList.find(j => j.id === id);
+            if (!job) return;
+            await updateDoc(doc(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs', id), { status: 'printed' });
+            const w = window.open('', '_blank', 'width=850,height=650');
+            const imgs = job.sizeType === 'aadhaar'
+                ? `${job.frontImg ? `<img src="${job.frontImg}" style="width:85.6mm;height:54mm;margin:5mm;">` : ''}${job.backImg ? `<img src="${job.backImg}" style="width:85.6mm;height:54mm;margin:5mm;">` : ''}`
+                : `<img src="${job.generalImg}" style="max-width:100%;">`;
+            w.document.write(`<div style="text-align:center;">${imgs}</div><script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script>`);
+            w.document.close();
         };
 
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const colors = {
-                success: 'bg-emerald-600 text-white',
-                error: 'bg-rose-600 text-white',
-                info: 'bg-slate-900 text-white'
-            };
-            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 fade-in pointer-events-auto`;
-            toast.textContent = message;
-            container.appendChild(toast);
+        window.deleteJob = (id) => deleteDoc(doc(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs', id));
+        window.clearCompletedJobs = async () => {
+            for (const j of jobsList.filter(x => x.status === 'printed')) await deleteJob(j.id);
+        };
 
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.3s ease';
-                setTimeout(() => toast.remove(), 300);
-            }, 3200);
-        }
-
-        function escapeHtml(str) {
-            if (!str) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
+        // Init Firebase
+        const app = getApps().length ? getApps()[0] : initializeApp(DEFAULT_CLOUD_CONFIG);
+        db = getFirestore(app);
+        auth = getAuth(app);
+        setPersistence(auth, browserLocalPersistence).then(() => {
+            onAuthStateChanged(auth, async (user) => {
+                if (isQrCustomerSession) {
+                    if (!user) return signInAnonymously(auth);
+                    await loadShopSettings();
+                    document.getElementById('auth-gate-screen').classList.add('hidden');
+                    document.getElementById('main-app-shell').classList.remove('hidden');
+                    switchMode('customer');
+                    return;
+                }
+                if (user && !user.isAnonymous) {
+                    loggedInShopUser = user;
+                    const snap = await getDoc(doc(db, 'artifacts', appId, 'shop_owners', user.uid));
+                    if (snap.exists() && snap.data().shopId) currentShopId = snap.data().shopId;
+                    else await setDoc(doc(db, 'artifacts', appId, 'shop_owners', user.uid), { shopId: currentShopId, shopName: user.displayName || 'Shop Admin' }, { merge: true });
+                    localStorage.setItem('qp_unique_shop_id', currentShopId);
+                    document.getElementById('display-shop-id').textContent = currentShopId;
+                    document.getElementById('standee-shop-title').textContent = (snap.exists() && snap.data().shopName) || user.displayName || 'Print Shop';
+                    await loadShopSettings();
+                    document.getElementById('auth-gate-screen').classList.add('hidden');
+                    document.getElementById('main-app-shell').classList.remove('hidden');
+                    switchMode('shop');
+                    listenToPrintJobs();
+                } else {
+                    loggedInShopUser = null;
+                    document.getElementById('auth-loading-state').classList.add('hidden');
+                    document.getElementById('auth-forms-wrapper').classList.remove('hidden');
+                    document.getElementById('auth-gate-screen').classList.remove('hidden');
+                    document.getElementById('main-app-shell').classList.add('hidden');
+                }
+            });
+        });
     </script>
 </body>
 </html>
