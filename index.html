@@ -14,4 +14,852 @@
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         }
     </script>
-    <script
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; margin: 0; }
+        .auth-wallpaper {
+            background-color: #090d16;
+            background-image:
+                radial-gradient(at 15% 20%, rgba(79, 70, 229, 0.45) 0px, transparent 50%),
+                radial-gradient(at 85% 15%, rgba(14, 165, 233, 0.35) 0px, transparent 50%),
+                radial-gradient(at 75% 85%, rgba(139, 92, 246, 0.4) 0px, transparent 50%),
+                radial-gradient(at 20% 80%, rgba(16, 185, 129, 0.25) 0px, transparent 50%);
+        }
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area { position: absolute; left: 0; top: 0; width: 100%; display: flex !important; flex-direction: column; align-items: center; background: white; }
+            .no-print { display: none !important; }
+        }
+        .fade-in { animation: fadeIn 0.25s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200 min-h-screen">
+
+    <div id="toast-container" class="fixed bottom-24 right-5 z-[80] flex flex-col gap-2 pointer-events-none no-print"></div>
+
+    <!-- 1. FULL-SCREEN SHOPKEEPER AUTH GATE (VISIBLE BY DEFAULT — NO WHITE SCREEN) -->
+    <section id="auth-gate-screen" class="min-h-screen auth-wallpaper flex flex-col justify-between p-4 sm:p-6 no-print">
+        <div class="max-w-6xl w-full mx-auto flex items-center justify-between pt-2">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-lg"><i data-lucide="printer" class="w-6 h-6"></i></div>
+                <span class="font-bold text-xl text-white">QuickPrint<span class="text-indigo-400">QR</span></span>
+            </div>
+            <button onclick="toggleTheme()" class="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 border border-white/15" title="Dark / Light Mode">
+                <i data-lucide="moon" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <div class="max-w-md w-full mx-auto my-8 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 dark:border-slate-700 overflow-hidden fade-in">
+            <div id="auth-forms-wrapper" class="p-6 sm:p-8">
+                <div id="auth-tabs-bar" class="grid grid-cols-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl mb-6">
+                    <button type="button" id="tab-btn-login" onclick="switchAuthTab('login')" class="py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm">Shop Login</button>
+                    <button type="button" id="tab-btn-register" onclick="switchAuthTab('register')" class="py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300">New Register</button>
+                </div>
+
+                <!-- Login -->
+                <form id="form-shop-login" onsubmit="handleEmailLogin(event)" class="space-y-4">
+                    <div class="text-center"><h1 class="text-xl font-extrabold dark:text-white">Welcome Back!</h1></div>
+                    <input type="email" id="login-email" required placeholder="Email Address" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm outline-none focus:border-indigo-500">
+                    <input type="password" id="login-password" required placeholder="Password" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm outline-none focus:border-indigo-500">
+                    <div class="text-right">
+                        <button type="button" onclick="switchAuthTab('forgot')" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Forgot Password / Hint?</button>
+                    </div>
+                    <button type="submit" id="btn-email-login" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Login to Dashboard</button>
+                </form>
+
+                <!-- Register -->
+                <form id="form-shop-register" onsubmit="handleEmailRegister(event)" class="hidden space-y-3.5">
+                    <div class="text-center"><h1 class="text-xl font-extrabold dark:text-white">Nayi Shop Register Karein</h1></div>
+                    <input type="text" id="reg-shop-name" required placeholder="Shop / Owner Name" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
+                    <input type="email" id="reg-email" required placeholder="Email Address" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
+                    <input type="password" id="reg-password" required minlength="6" placeholder="Password (Min 6 chars)" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
+                    <input type="text" id="reg-hint" required placeholder="Password Hint (Bhoolne par kaam aayega)" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
+                    <button type="submit" id="btn-email-register" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">Create Shop Account</button>
+                </form>
+
+                <!-- Forgot Password -->
+                <div id="form-shop-forgot" class="hidden space-y-3.5">
+                    <h1 class="text-lg font-extrabold text-center dark:text-white">Password Hint & Reset</h1>
+                    <input type="email" id="forgot-email" placeholder="Registered Email Address" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
+                    <div id="recovered-hint-box" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-300 text-xs">
+                        <span class="font-bold block">💡 Aapka Saved Hint:</span>
+                        <p id="recovered-hint-text" class="font-bold text-sm"></p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="checkSavedPasswordHint()" class="py-2.5 rounded-xl bg-amber-500 text-white font-bold text-xs">Show Hint</button>
+                        <button type="button" onclick="sendPasswordResetEmailLink()" class="py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs">Send Reset Link</button>
+                    </div>
+                    <button type="button" onclick="switchAuthTab('login')" class="w-full text-xs font-bold text-slate-500 hover:text-indigo-500">← Back to Login</button>
+                </div>
+
+                <!-- Google Sign-In -->
+                <div id="auth-google-divider-section" class="mt-5">
+                    <div class="relative flex py-2 items-center">
+                        <div class="flex-grow border-t border-slate-200 dark:border-slate-700"></div>
+                        <span class="mx-3 text-[11px] font-semibold text-slate-400">YA PHIR</span>
+                        <div class="flex-grow border-t border-slate-200 dark:border-slate-700"></div>
+                    </div>
+                    <button type="button" onclick="signInWithGoogleAccount()" class="mt-2 w-full py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 font-bold text-xs flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24">
+                            <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+                            <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.5H12v4.8h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"/>
+                            <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 8.9 0 11.1 0 13.5s.6 4.6 1.6 6.5l3.7-2.8z"/>
+                            <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/>
+                        </svg>
+                        <span>Continue with Google</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <p class="text-center text-xs text-slate-400">Made by <strong class="text-white">Abdur Rahman</strong>, Siddharthnagar</p>
+    </section>
+
+    <!-- 2. MAIN APP SHELL -->
+    <div id="main-app-shell" class="hidden">
+
+        <nav class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 no-print shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 h-16 flex justify-between items-center gap-2">
+                <div class="flex items-center gap-2">
+                    <div class="bg-indigo-600 text-white p-2 rounded-xl"><i data-lucide="printer" class="w-5 h-5"></i></div>
+                    <span class="font-bold text-lg sm:text-xl">QuickPrint<span class="text-indigo-600 dark:text-indigo-400">QR</span></span>
+                </div>
+
+                <!-- Shop Controls -->
+                <div id="nav-shop-controls" class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+                    <button onclick="switchMode('customer')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center gap-1" title="Customer View">
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Customer</span>
+                    </button>
+                    <button onclick="openSettingsModal()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="settings" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Settings</span>
+                    </button>
+                    <button onclick="document.getElementById('license-modal').classList.remove('hidden')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="key" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">License</span>
+                    </button>
+                    <button onclick="document.getElementById('about-modal').classList.remove('hidden')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold" title="About / Support">
+                        <i data-lucide="info" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800" title="Dark / Light Mode">
+                        <i data-lucide="moon" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="openLogoutConfirmModal()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Logout</span>
+                    </button>
+                </div>
+
+                <!-- Customer Controls -->
+                <div id="nav-customer-controls" class="hidden items-center gap-2">
+                    <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800"><i data-lucide="moon" class="w-4 h-4"></i></button>
+                    <span class="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-xs font-bold">Customer Portal</span>
+                </div>
+            </div>
+        </nav>
+
+        <!-- VIEW: SHOPKEEPER DASHBOARD -->
+        <main id="view-shop" class="max-w-7xl mx-auto px-4 py-6 fade-in no-print">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex justify-between items-center">
+                    <div><p class="text-xs text-slate-500 font-semibold uppercase">Pending Queue</p><h3 id="stat-pending" class="text-2xl font-bold mt-1">0</h3></div>
+                    <div class="p-3 bg-amber-50 dark:bg-amber-900/30 text-amber-600 rounded-xl"><i data-lucide="clock" class="w-6 h-6"></i></div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex justify-between items-center">
+                    <div><p class="text-xs text-slate-500 font-semibold uppercase">Printed Today</p><h3 id="stat-printed" class="text-2xl font-bold mt-1">0</h3></div>
+                    <div class="p-3 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 rounded-xl"><i data-lucide="check-circle-2" class="w-6 h-6"></i></div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex justify-between items-center">
+                    <div><p class="text-xs text-slate-500 font-semibold uppercase">Est. Revenue</p><h3 id="stat-revenue" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">₹0</h3></div>
+                    <div class="p-3 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 rounded-xl"><i data-lucide="indian-rupee" class="w-6 h-6"></i></div>
+                </div>
+                <div class="bg-slate-900 text-white p-4 rounded-2xl flex flex-col justify-between">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold uppercase text-slate-300">Auto-Approve Print</span>
+                        <input type="checkbox" id="toggle-auto-print" onchange="toggleAutoPrint()" class="w-5 h-5 accent-emerald-500 cursor-pointer">
+                    </div>
+                    <p id="auto-print-status" class="text-xs text-slate-400 mt-2">Manual approval required.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-4">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden sticky top-24">
+                        <div class="bg-indigo-600 p-5 text-white text-center">
+                            <span class="text-[10px] font-bold uppercase px-2.5 py-1 bg-white/20 rounded-full">SCAN TO PRINT</span>
+                            <h2 id="standee-shop-title" class="text-lg font-bold mt-2">Apne Documents Print Karein</h2>
+                        </div>
+                        <div class="p-6 flex flex-col items-center">
+                            <div id="shop-qrcode" class="p-3 bg-white border-2 border-dashed border-indigo-200 rounded-2xl mb-4"></div>
+                            <div class="w-full bg-slate-100 dark:bg-slate-800 px-4 py-2.5 rounded-xl flex justify-between items-center mb-3">
+                                <div>
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase block">Your Shop ID</span>
+                                    <span id="display-shop-id" class="font-mono font-bold text-sm">SHOP-0000</span>
+                                </div>
+                                <div class="flex gap-1">
+                                    <button onclick="switchOrEditShopId()" class="px-2 py-1 text-[11px] font-bold rounded hover:bg-slate-200 dark:hover:bg-slate-700">Edit</button>
+                                    <button onclick="copyShopLink()" class="p-1.5 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded"><i data-lucide="copy" class="w-4 h-4"></i></button>
+                                </div>
+                            </div>
+                            <button onclick="switchMode('customer')" class="w-full py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-bold text-xs border border-indigo-200 dark:border-indigo-800">
+                                Test Customer Mobile View
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-8">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center flex-wrap gap-2">
+                            <h2 class="text-base font-bold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span> Incoming Print Requests</h2>
+                            <button onclick="clearCompletedJobs()" class="text-xs font-bold text-rose-600 hover:underline">Clear Printed</button>
+                        </div>
+                        <div id="print-queue-list" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-[600px] overflow-y-auto">
+                            <div class="p-12 text-center text-sm text-slate-500">Abhi koi print request nahi hai.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- VIEW: CUSTOMER PORTAL -->
+        <main id="view-customer" class="hidden max-w-xl mx-auto px-4 py-6 fade-in no-print">
+            <div class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl p-5 text-white shadow-lg mb-5">
+                <span class="text-[11px] font-bold uppercase bg-white/20 px-2.5 py-0.5 rounded-full">Shop: <span id="cust-connected-shop-id">SHOP</span></span>
+                <h1 class="text-xl font-bold mt-2">Self-Service Print Upload</h1>
+                <p class="text-xs text-indigo-100">Photo select karein, crop karein aur seedha print ke liye bhejein</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-sm">
+                <div>
+                    <label class="block text-xs font-bold mb-1">Aapka Naam</label>
+                    <input type="text" id="cust-name" placeholder="e.g. Rahul Kumar" class="w-full px-3.5 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="selectPrintSize('aadhaar')" data-size="aadhaar" class="size-card p-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 dark:bg-indigo-900/30 text-center text-xs font-bold">🪪 ID Card</button>
+                    <button type="button" onclick="selectPrintSize('a4')" data-size="a4" class="size-card p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-center text-xs font-bold">📄 A4 Doc</button>
+                    <button type="button" onclick="selectPrintSize('passport')" data-size="passport" class="size-card p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-center text-xs font-bold">🖼️ Passport</button>
+                </div>
+
+                <div id="aadhaar-upload-box" class="grid grid-cols-2 gap-3">
+                    <label class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-4 text-center cursor-pointer relative overflow-hidden min-h-[110px] flex flex-col items-center justify-center">
+                        <input type="file" accept="image/*" class="hidden" onchange="openCropperFromFile(event, 'front')">
+                        <span id="preview-front-placeholder" class="text-xs font-bold">Front Photo<br><span class="text-[10px] text-slate-400">(Tap & Crop)</span></span>
+                        <img id="preview-front-img" class="hidden absolute inset-0 w-full h-full object-cover">
+                    </label>
+                    <label class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-4 text-center cursor-pointer relative overflow-hidden min-h-[110px] flex flex-col items-center justify-center">
+                        <input type="file" accept="image/*" class="hidden" onchange="openCropperFromFile(event, 'back')">
+                        <span id="preview-back-placeholder" class="text-xs font-bold">Back Photo<br><span class="text-[10px] text-slate-400">(Tap & Crop)</span></span>
+                        <img id="preview-back-img" class="hidden absolute inset-0 w-full h-full object-cover">
+                    </label>
+                </div>
+
+                <div id="general-upload-box" class="hidden">
+                    <label class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-6 text-center cursor-pointer flex flex-col items-center justify-center min-h-[120px]">
+                        <input type="file" accept="image/*,application/pdf" class="hidden" onchange="openCropperFromFile(event, 'general')">
+                        <span id="general-file-info" class="text-xs font-bold">Photo (Auto-Crop) ya PDF Select Karein</span>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <select id="cust-color" onchange="calculateEstimate()" class="px-2.5 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs font-semibold">
+                        <option value="bw">B&W</option>
+                        <option value="color">Color</option>
+                    </select>
+                    <select id="cust-side" onchange="calculateEstimate()" class="px-2.5 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs font-semibold">
+                        <option value="single">Single Side</option>
+                        <option value="double">Double Side</option>
+                    </select>
+                    <input type="number" id="print-copies" value="1" min="1" max="50" onchange="calculateEstimate()" class="px-2.5 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs font-bold text-center" title="Copies">
+                </div>
+
+                <input type="text" id="cust-note" placeholder="Shopkeeper ke liye note (Optional)" class="w-full px-3.5 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+
+                <div class="flex items-center justify-between pt-2">
+                    <div>
+                        <span class="text-[11px] text-slate-500 block">Estimated Charge</span>
+                        <span id="cust-price-estimate" class="text-xl font-extrabold text-indigo-600 dark:text-indigo-400">₹1</span>
+                    </div>
+                    <button id="btn-submit-job" onclick="submitPrintJob()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md">Send to Printer</button>
+                </div>
+
+                <div id="customer-status-tracker" class="hidden p-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-center text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                    ✓ Document Shop PC par pahunch gaya hai!
+                </div>
+            </div>
+        </main>
+
+        <footer class="py-5 text-center text-xs text-slate-500 no-print">
+            Made by <strong class="text-slate-800 dark:text-white">Abdur Rahman</strong>, Siddharthnagar • Support: <a href="https://wa.me/917217357038" target="_blank" class="text-indigo-600 dark:text-indigo-400 font-bold hover:underline">+91 7217357038</a>
+        </footer>
+
+        <!-- FLOATING WHATSAPP BUTTON -->
+        <a href="https://wa.me/917217357038?text=Hi%20Abdur%2C%20I%20need%20help%20with%20QuickPrint%20QR." target="_blank" rel="noopener noreferrer"
+           aria-label="WhatsApp Support" title="Chat on WhatsApp (+91 7217357038)"
+           class="fixed bottom-5 right-5 z-[60] no-print flex items-center justify-center w-14 h-14 rounded-full bg-[#25D366] text-white transition-transform duration-200 hover:scale-110 active:scale-95"
+           style="box-shadow: 0 0 22px rgba(37, 211, 102, 0.75), 0 6px 16px rgba(0, 0, 0, 0.35);">
+            <svg viewBox="0 0 32 32" class="w-8 h-8 fill-white" xmlns="http://www.w3.org/2000/svg">
+                <path d="M16.001 3.2c-7.068 0-12.8 5.732-12.8 12.8 0 2.256.59 4.459 1.71 6.404L3.2 28.8l6.583-1.682a12.75 12.75 0 0 0 6.218 1.616h.006c7.066 0 12.793-5.733 12.793-12.8 0-3.418-1.33-6.633-3.748-9.051A12.716 12.716 0 0 0 16.001 3.2zm0 23.36h-.005a10.59 10.59 0 0 1-5.398-1.477l-.387-.23-3.906.998 1.043-3.806-.252-.401a10.587 10.587 0 0 1-1.622-5.644c0-5.845 4.756-10.6 10.605-10.6 2.832 0 5.494 1.104 7.496 3.108a10.533 10.533 0 0 1 3.102 7.499c0 5.847-4.758 10.553-10.676 10.553zm5.814-7.934c-.318-.159-1.884-.93-2.176-1.036-.292-.106-.504-.159-.717.16-.212.318-.822 1.036-1.008 1.248-.186.213-.371.239-.69.08-.318-.16-1.344-.496-2.56-1.58-.946-.844-1.585-1.886-1.771-2.205-.186-.318-.02-.49.14-.649.143-.142.318-.372.477-.558.16-.186.212-.318.318-.531.106-.212.053-.398-.026-.558-.08-.159-.717-1.726-.982-2.364-.259-.622-.522-.538-.717-.548-.186-.009-.398-.011-.61-.011-.212 0-.558.08-.85.398-.292.318-1.115 1.09-1.115 2.656 0 1.567 1.141 3.081 1.3 3.293.16.213 2.245 3.428 5.44 4.807.76.328 1.353.524 1.816.671.763.243 1.457.208 2.006.126.612-.091 1.884-.77 2.15-1.514.265-.744.265-1.381.186-1.514-.08-.133-.292-.212-.61-.372z"/>
+            </svg>
+        </a>
+    </div>
+
+    <!-- MODAL: SHOP CONFIGURATION -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full shadow-2xl border dark:border-slate-700 overflow-hidden fade-in">
+            <div class="p-4 border-b dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-800/50">
+                <h3 class="font-bold text-base">QuickPrint QR — Shop Configuration</h3>
+                <button onclick="document.getElementById('settings-modal').classList.add('hidden')"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="flex overflow-x-auto gap-1 px-4 pt-3 border-b dark:border-slate-800 text-xs font-bold">
+                <button onclick="switchSettingTab('printers')" class="stab px-3 py-2 rounded-t-lg bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600" data-tab="printers">🖨️ Printers</button>
+                <button onclick="switchSettingTab('pricing')" class="stab px-3 py-2 rounded-t-lg text-slate-500" data-tab="pricing">💰 Pricing & Payment</button>
+                <button onclick="switchSettingTab('razorpay')" class="stab px-3 py-2 rounded-t-lg text-slate-500" data-tab="razorpay">⚡ Razorpay Keys</button>
+                <button onclick="switchSettingTab('cashfree')" class="stab px-3 py-2 rounded-t-lg text-slate-500" data-tab="cashfree">💳 Cashfree Keys</button>
+                <button onclick="switchSettingTab('shopinfo')" class="stab px-3 py-2 rounded-t-lg text-slate-500" data-tab="shopinfo">ℹ️ Shop Info</button>
+            </div>
+            <div class="p-5 max-h-[60vh] overflow-y-auto space-y-4 text-sm">
+                <div id="tab-panel-printers" class="space-y-3">
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border dark:border-slate-700">
+                        <span class="text-xs font-bold">Theme Appearance (Dark / Light Mode)</span>
+                        <button onclick="toggleTheme()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Switch Dark / Light</button>
+                    </div>
+                    <input id="set-printer-bw" placeholder="Black & White Printer" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+                    <input id="set-printer-color" placeholder="Color Printer" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+                    <input id="set-printer-duplex" placeholder="Double-Side Dedicated Printer (Duplex)" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+                    <div class="flex gap-2 pt-1">
+                        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Print Your QR</button>
+                        <button onclick="showToast('Test Print ready!')" class="px-4 py-2 rounded-xl border dark:border-slate-600 text-xs font-bold">Test Print</button>
+                    </div>
+                </div>
+                <div id="tab-panel-pricing" class="hidden space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div><label class="text-xs font-bold block mb-1">Single-Side B&W (₹/page)</label><input id="set-bw-single" type="number" step="0.5" value="1" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs"></div>
+                        <div><label class="text-xs font-bold block mb-1">Double-Side B&W (₹/page)</label><input id="set-bw-double" type="number" step="0.5" value="1.5" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs"></div>
+                        <div><label class="text-xs font-bold block mb-1">Single-Side Color (₹/page)</label><input id="set-color-single" type="number" step="0.5" value="5" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs"></div>
+                        <div><label class="text-xs font-bold block mb-1">Double-Side Color (₹/page)</label><input id="set-color-double" type="number" step="0.5" value="8" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs"></div>
+                    </div>
+                    <div class="space-y-2 pt-2 text-xs font-semibold">
+                        <label class="flex items-center gap-2"><input id="set-enable-cash" type="checkbox" checked> Enable Cash at Counter Payment</label>
+                        <label class="flex items-center gap-2"><input id="set-enable-razorpay" type="checkbox"> Enable Razorpay Online Payment</label>
+                        <label class="flex items-center gap-2"><input id="set-enable-cashfree" type="checkbox"> Enable Cashfree Online Payment</label>
+                    </div>
+                </div>
+                <div id="tab-panel-razorpay" class="hidden space-y-3">
+                    <input id="set-rzp-key" placeholder="Razorpay Key ID (rzp_live_...)" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+                    <input id="set-rzp-secret" type="password" placeholder="Razorpay Key Secret" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+                </div>
+                <div id="tab-panel-cashfree" class="hidden space-y-3">
+                    <input id="set-cf-app" placeholder="Cashfree App ID / Client ID" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+                    <input id="set-cf-secret" type="password" placeholder="Cashfree Secret Key" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+                    <select id="set-cf-env" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
+                        <option value="PROD">PROD (Live / Production)</option>
+                        <option value="TEST">TEST (Sandbox)</option>
+                    </select>
+                </div>
+                <div id="tab-panel-shopinfo" class="hidden space-y-3">
+                    <div><label class="text-xs font-bold block mb-1">Shop ID</label><input id="info-shop-id" readonly class="w-full px-3 py-2 rounded-xl border bg-slate-100 dark:bg-slate-800 dark:border-slate-700 text-xs font-mono"></div>
+                    <div><label class="text-xs font-bold block mb-1">Kiosk URL</label><input id="info-kiosk-url" readonly class="w-full px-3 py-2 rounded-xl border bg-slate-100 dark:bg-slate-800 dark:border-slate-700 text-xs font-mono"></div>
+                </div>
+            </div>
+            <div class="p-4 border-t dark:border-slate-800 flex justify-end gap-2 bg-slate-50 dark:bg-slate-800/50">
+                <button onclick="saveAllSettings()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">Save Settings</button>
+                <button onclick="document.getElementById('settings-modal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border dark:border-slate-600 text-xs font-bold">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: LICENSE -->
+    <div id="license-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border dark:border-slate-700 space-y-4">
+            <div class="flex justify-between items-center"><h3 class="font-bold text-base">Shop License & Monthly Limits</h3><button onclick="document.getElementById('license-modal').classList.add('hidden')"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+            <div class="text-xs font-bold text-emerald-600">Status: ACTIVE</div>
+            <div>
+                <div class="text-xs font-bold mb-1">Monthly Print Usage Limit:</div>
+                <div class="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden"><div id="license-bar" class="h-full bg-indigo-600" style="width: 10%"></div></div>
+                <div id="license-usage-text" class="text-xs text-slate-500 mt-1">0 / 50 Pages printed this month</div>
+            </div>
+            <div class="flex gap-2">
+                <input id="license-key-input" placeholder="QP-XXXX-2026" class="flex-1 px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs font-mono">
+                <button onclick="showToast('License key updated!')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Activate</button>
+            </div>
+            <a href="https://wa.me/917217357038?text=Hi%20Abdur%2C%20I%20want%20to%20upgrade%20my%20QuickPrint%20QR%20license." target="_blank" class="block w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold text-center">WhatsApp Support Upgrade (+91 7217357038)</a>
+            <button onclick="document.getElementById('license-modal').classList.add('hidden')" class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Done</button>
+        </div>
+    </div>
+
+    <!-- MODAL: ABOUT & SUPPORT -->
+    <div id="about-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border dark:border-slate-700 space-y-4">
+            <div class="flex justify-between">
+                <div>
+                    <h3 class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">QuickPrint QR</h3>
+                    <p class="text-xs text-slate-500">Version 2.0.0</p>
+                </div>
+                <button onclick="document.getElementById('about-modal').classList.add('hidden')"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <p class="text-xs font-bold">Developed by Abdur Rahman, Siddharthnagar</p>
+            <div class="text-xs text-slate-600 dark:text-slate-300 space-y-1 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border dark:border-slate-700">
+                <p><strong>Support Number:</strong> +91 7217357038</p>
+                <p><strong>WhatsApp Helpdesk:</strong> QuickPrint QR Support</p>
+            </div>
+            <div class="flex gap-2">
+                <a href="https://wa.me/917217357038?text=Hi%20Abdur%2C%20I%20need%20help%20with%20QuickPrint%20QR." target="_blank" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold text-center">Chat on WhatsApp</a>
+                <button onclick="document.getElementById('about-modal').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl border dark:border-slate-600 text-xs font-bold">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: LOGOUT CONFIRMATION -->
+    <div id="logout-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl border dark:border-slate-700">
+            <h3 class="font-bold text-base">Logout Confirm Karein</h3>
+            <p class="text-xs text-slate-500 mt-1.5 mb-5">Kya aap sach mein apne Shop Account se logout karna chahte hain?</p>
+            <div class="flex gap-2">
+                <button onclick="document.getElementById('logout-confirm-modal').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">Cancel</button>
+                <button onclick="confirmLogoutAccount()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-rose-600 text-white">Yes, Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: IMAGE CROPPER -->
+    <div id="crop-modal" class="hidden fixed inset-0 z-[70] bg-slate-900/90 flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+            <div class="p-4 border-b dark:border-slate-800 flex justify-between items-center">
+                <h3 class="font-bold text-sm">✂️ Crop Your Photo</h3>
+                <button onclick="closeCropModal()"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-4 bg-black flex justify-center max-h-[60vh]">
+                <img id="crop-image-target" class="max-w-full max-h-[55vh]">
+            </div>
+            <div class="p-4 flex gap-2 justify-end border-t dark:border-slate-800">
+                <button onclick="rotateCropper(-90)" class="px-3 py-2 rounded-xl border dark:border-slate-600 text-xs font-bold">↺ Rotate</button>
+                <button onclick="applyCrop()" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Crop & Use Photo</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="print-area" class="hidden"></div>
+
+    <script>
+        // Safe non-module UI helpers so UI ALWAYS works
+        if (localStorage.getItem('qp_theme') === 'dark') document.documentElement.classList.add('dark');
+        window.toggleTheme = function() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('qp_theme', isDark ? 'dark' : 'light');
+            if (window.lucide) lucide.createIcons();
+        };
+        window.switchAuthTab = function(tab) {
+            document.getElementById('form-shop-login').classList.toggle('hidden', tab !== 'login');
+            document.getElementById('form-shop-register').classList.toggle('hidden', tab !== 'register');
+            document.getElementById('form-shop-forgot').classList.toggle('hidden', tab !== 'forgot');
+            document.getElementById('auth-tabs-bar').classList.toggle('hidden', tab === 'forgot');
+            document.getElementById('auth-google-divider-section').classList.toggle('hidden', tab === 'forgot');
+        };
+        window.switchSettingTab = function(tab) {
+            ['printers', 'pricing', 'razorpay', 'cashfree', 'shopinfo'].forEach(function(t) {
+                document.getElementById('tab-panel-' + t).classList.toggle('hidden', t !== tab);
+            });
+            document.querySelectorAll('.stab').forEach(function(btn) {
+                btn.className = btn.dataset.tab === tab ? "stab px-3 py-2 rounded-t-lg bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600" : "stab px-3 py-2 rounded-t-lg text-slate-500";
+            });
+        };
+        window.openLogoutConfirmModal = function() {
+            document.getElementById('logout-confirm-modal').classList.remove('hidden');
+        };
+        window.showToast = function(msg, type) {
+            const box = document.getElementById('toast-container');
+            if (!box) return;
+            const el = document.createElement('div');
+            el.className = (type === 'error' ? 'bg-rose-600' : type === 'success' ? 'bg-emerald-600' : 'bg-slate-900') + ' text-white px-4 py-3 rounded-xl text-xs font-bold shadow-lg fade-in';
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(function() { el.remove(); }, 3500);
+        };
+        if (window.lucide) lucide.createIcons();
+    </script>
+
+    <script type="module">
+        import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, setPersistence, browserLocalPersistence, signInAnonymously, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updateProfile, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, doc, getDoc, setDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const DEFAULT_CLOUD_CONFIG = {
+            apiKey: "AIzaSyAgC0E5muoSkAmA4JrMhLC13IuscZKf2nc",
+            authDomain: "quickprintshop-eef19.firebaseapp.com",
+            projectId: "quickprintshop-eef19",
+            storageBucket: "quickprintshop-eef19.firebasestorage.app",
+            messagingSenderId: "564608118871",
+            appId: "1:564608118871:web:d7ae912ae5875cd0a13312",
+            measurementId: "G-DG8KQ83NY0"
+        };
+        const appId = 'quickprint-qr-shop';
+        let db = null, auth = null, unsubscribeJobs = null, loggedInShopUser = null;
+        let currentShopId = new URLSearchParams(location.search).get('shop') || localStorage.getItem('qp_unique_shop_id') || ('SHOP-' + Math.floor(1000 + Math.random() * 9000));
+        let isQrCustomerSession = new URLSearchParams(location.search).get('mode') === 'customer';
+        let selectedSize = 'aadhaar', autoPrintEnabled = false, jobsList = [];
+        let uploadedFiles = { front: null, back: null, general: null, fileName: '' };
+        let shopRates = { bw_single: 1, bw_double: 1.5, color_single: 5, color_double: 8 };
+        let cropper = null, activeCropSlot = 'general';
+
+        function getCustomerPortalUrl() {
+            const base = location.href.split('?')[0].split('#')[0];
+            return base + '?mode=customer&shop=' + encodeURIComponent(currentShopId);
+        }
+
+        function generateShopQR() {
+            const el = document.getElementById('shop-qrcode');
+            if (!el || !window.QRCode) return;
+            el.innerHTML = '';
+            new QRCode(el, { text: getCustomerPortalUrl(), width: 180, height: 180 });
+        }
+
+        window.openSettingsModal = function() {
+            document.getElementById('info-shop-id').value = currentShopId;
+            document.getElementById('info-kiosk-url').value = getCustomerPortalUrl();
+            document.getElementById('settings-modal').classList.remove('hidden');
+        };
+
+        window.saveAllSettings = async function() {
+            const cfg = {
+                bw_single: parseFloat(document.getElementById('set-bw-single').value) || 1,
+                bw_double: parseFloat(document.getElementById('set-bw-double').value) || 1.5,
+                color_single: parseFloat(document.getElementById('set-color-single').value) || 5,
+                color_double: parseFloat(document.getElementById('set-color-double').value) || 8,
+                enable_cash: document.getElementById('set-enable-cash').checked,
+                enable_razorpay: document.getElementById('set-enable-razorpay').checked,
+                enable_cashfree: document.getElementById('set-enable-cashfree').checked,
+                printer_bw: document.getElementById('set-printer-bw').value,
+                printer_color: document.getElementById('set-printer-color').value,
+                printer_duplex: document.getElementById('set-printer-duplex').value,
+                razorpay_key: document.getElementById('set-rzp-key').value,
+                cashfree_app: document.getElementById('set-cf-app').value,
+                cashfree_env: document.getElementById('set-cf-env').value
+            };
+            shopRates = { bw_single: cfg.bw_single, bw_double: cfg.bw_double, color_single: cfg.color_single, color_double: cfg.color_double };
+            try {
+                if (db && loggedInShopUser) {
+                    await setDoc(doc(db, 'artifacts', appId, 'shops', currentShopId, 'config', 'settings'), cfg, { merge: true });
+                }
+            } catch (e) { console.error(e); }
+            document.getElementById('settings-modal').classList.add('hidden');
+            showToast("Settings & Pricing saved!", "success");
+        };
+
+        async function loadShopSettings() {
+            if (!db) return;
+            try {
+                const snap = await getDoc(doc(db, 'artifacts', appId, 'shops', currentShopId, 'config', 'settings'));
+                if (snap.exists()) {
+                    const d = snap.data();
+                    shopRates = { bw_single: d.bw_single || 1, bw_double: d.bw_double || 1.5, color_single: d.color_single || 5, color_double: d.color_double || 8 };
+                    const setVal = function(id, v) { const el = document.getElementById(id); if (el && v !== undefined) el.value = v; };
+                    setVal('set-bw-single', d.bw_single); setVal('set-bw-double', d.bw_double);
+                    setVal('set-color-single', d.color_single); setVal('set-color-double', d.color_double);
+                    setVal('set-printer-bw', d.printer_bw || ''); setVal('set-printer-color', d.printer_color || '');
+                    setVal('set-printer-duplex', d.printer_duplex || ''); setVal('set-rzp-key', d.razorpay_key || '');
+                    setVal('set-cf-app', d.cashfree_app || '');
+                    calculateEstimate();
+                }
+            } catch (e) { console.warn(e); }
+        }
+
+        window.copyShopLink = function() {
+            navigator.clipboard.writeText(getCustomerPortalUrl());
+            showToast("Customer Link Copied!", "success");
+        };
+
+        window.switchOrEditShopId = async function() {
+            const v = prompt("Naya Shop ID dalein:", currentShopId);
+            if (!v || v.trim().length < 3) return;
+            currentShopId = v.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+            localStorage.setItem('qp_unique_shop_id', currentShopId);
+            try {
+                if (db && loggedInShopUser) {
+                    await setDoc(doc(db, 'artifacts', appId, 'shop_owners', loggedInShopUser.uid), { shopId: currentShopId }, { merge: true });
+                }
+            } catch (e) {}
+            document.getElementById('display-shop-id').textContent = currentShopId;
+            generateShopQR();
+            listenToPrintJobs();
+            showToast("Shop ID updated to " + currentShopId, "success");
+        };
+
+        window.switchMode = function(mode) {
+            document.getElementById('view-shop').classList.toggle('hidden', mode !== 'shop');
+            document.getElementById('view-customer').classList.toggle('hidden', mode !== 'customer');
+            document.getElementById('nav-shop-controls').classList.toggle('hidden', mode !== 'shop');
+            document.getElementById('nav-customer-controls').classList.toggle('hidden', mode !== 'customer');
+            document.getElementById('nav-customer-controls').classList.toggle('flex', mode === 'customer');
+            document.getElementById('cust-connected-shop-id').textContent = currentShopId;
+            if (mode === 'shop') generateShopQR();
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.selectPrintSize = function(size) {
+            selectedSize = size;
+            document.querySelectorAll('.size-card').forEach(function(b) {
+                b.className = b.dataset.size === size
+                    ? "size-card p-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 dark:bg-indigo-900/30 text-center text-xs font-bold"
+                    : "size-card p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-center text-xs font-bold";
+            });
+            document.getElementById('aadhaar-upload-box').classList.toggle('hidden', size !== 'aadhaar');
+            document.getElementById('general-upload-box').classList.toggle('hidden', size === 'aadhaar');
+        };
+
+        window.calculateEstimate = function() {
+            const c = (document.getElementById('cust-color') && document.getElementById('cust-color').value) || 'bw';
+            const s = (document.getElementById('cust-side') && document.getElementById('cust-side').value) || 'single';
+            const copies = parseInt((document.getElementById('print-copies') && document.getElementById('print-copies').value) || '1');
+            const total = (shopRates[c + '_' + s] || 1) * copies;
+            const el = document.getElementById('cust-price-estimate');
+            if (el) el.textContent = '₹' + total;
+            return total;
+        };
+
+        window.openCropperFromFile = function(event, slot) {
+            const file = event.target.files[0];
+            if (!file) return;
+            activeCropSlot = slot;
+            uploadedFiles.fileName = file.name;
+            if (file.type === 'application/pdf') {
+                document.getElementById('general-file-info').textContent = 'PDF Ready: ' + file.name;
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = document.getElementById('crop-image-target');
+                img.src = e.target.result;
+                document.getElementById('crop-modal').classList.remove('hidden');
+                if (cropper) cropper.destroy();
+                cropper = new Cropper(img, { viewMode: 1, autoCropArea: 0.9 });
+            };
+            reader.readAsDataURL(file);
+        };
+        window.rotateCropper = function(deg) { if (cropper) cropper.rotate(deg); };
+        window.closeCropModal = function() { document.getElementById('crop-modal').classList.add('hidden'); };
+        window.applyCrop = function() {
+            if (!cropper) return;
+            const dataUrl = cropper.getCroppedCanvas({ maxWidth: 900 }).toDataURL('image/jpeg', 0.8);
+            uploadedFiles[activeCropSlot] = dataUrl;
+            if (activeCropSlot === 'front' || activeCropSlot === 'back') {
+                const imgEl = document.getElementById('preview-' + activeCropSlot + '-img');
+                imgEl.src = dataUrl; imgEl.classList.remove('hidden');
+                document.getElementById('preview-' + activeCropSlot + '-placeholder').classList.add('hidden');
+            } else {
+                document.getElementById('general-file-info').textContent = '✓ Cropped: ' + uploadedFiles.fileName;
+            }
+            closeCropModal();
+            showToast("Photo cropped successfully!", "success");
+        };
+
+        window.submitPrintJob = async function() {
+            if (selectedSize === 'aadhaar' && !uploadedFiles.front && !uploadedFiles.back) {
+                showToast("Pehle Front ya Back photo select karke crop karein!", "error"); return;
+            }
+            if (selectedSize !== 'aadhaar' && !uploadedFiles.general) {
+                showToast("Pehle photo select karke crop karein!", "error"); return;
+            }
+            try {
+                const job = {
+                    shopId: currentShopId,
+                    customerName: document.getElementById('cust-name').value.trim() || 'Customer',
+                    sizeType: selectedSize,
+                    colorMode: document.getElementById('cust-color').value,
+                    sideMode: document.getElementById('cust-side').value,
+                    copies: parseInt(document.getElementById('print-copies').value || '1'),
+                    note: document.getElementById('cust-note').value.trim(),
+                    price: calculateEstimate(),
+                    status: 'pending',
+                    frontImg: uploadedFiles.front || '',
+                    backImg: uploadedFiles.back || '',
+                    generalImg: uploadedFiles.general || '',
+                    createdAt: Date.now()
+                };
+                await addDoc(collection(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs'), job);
+                document.getElementById('customer-status-tracker').classList.remove('hidden');
+                showToast("Document Shop PC par bhej diya gaya!", "success");
+            } catch (err) {
+                showToast("Error: " + err.message, "error");
+            }
+        };
+
+        window.handleEmailRegister = async function(e) {
+            e.preventDefault();
+            const shopName = document.getElementById('reg-shop-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const hint = document.getElementById('reg-hint').value.trim();
+            try {
+                await setPersistence(auth, browserLocalPersistence);
+                const cred = await createUserWithEmailAndPassword(auth, email, password);
+                await updateProfile(cred.user, { displayName: shopName });
+                await setDoc(doc(db, 'artifacts', appId, 'shop_owners', cred.user.uid), { shopId: currentShopId, shopName, email, passwordHint: hint }, { merge: true });
+                await setDoc(doc(db, 'artifacts', appId, 'password_hints', email.toLowerCase()), { hint }, { merge: true });
+                showToast("Account created!", "success");
+            } catch (err) { showToast(err.message, "error"); }
+        };
+
+        window.handleEmailLogin = async function(e) {
+            e.preventDefault();
+            try {
+                await setPersistence(auth, browserLocalPersistence);
+                await signInWithEmailAndPassword(auth, document.getElementById('login-email').value.trim(), document.getElementById('login-password').value);
+                showToast("Login successful!", "success");
+            } catch (err) { showToast("Galat Email ya Password!", "error"); }
+        };
+
+        window.signInWithGoogleAccount = async function() {
+            try {
+                await setPersistence(auth, browserLocalPersistence);
+                await signInWithPopup(auth, new GoogleAuthProvider());
+            } catch (err) { if (err.code !== 'auth/popup-closed-by-user') showToast(err.message, "error"); }
+        };
+
+        window.checkSavedPasswordHint = async function() {
+            const email = document.getElementById('forgot-email').value.trim().toLowerCase();
+            if (!email) return showToast("Email dalein!", "error");
+            try {
+                if (!auth.currentUser) await signInAnonymously(auth);
+                const snap = await getDoc(doc(db, 'artifacts', appId, 'password_hints', email));
+                document.getElementById('recovered-hint-text').textContent = snap.exists() ? snap.data().hint : "Is email ke liye hint nahi mila.";
+                document.getElementById('recovered-hint-box').classList.remove('hidden');
+            } catch (e) { showToast(e.message, "error"); }
+        };
+
+        window.sendPasswordResetEmailLink = async function() {
+            const email = document.getElementById('forgot-email').value.trim();
+            if (!email) return showToast("Email dalein!", "error");
+            try {
+                await sendPasswordResetEmail(auth, email);
+                showToast("Reset link email par bhej diya gaya!", "success");
+            } catch (e) { showToast(e.message, "error"); }
+        };
+
+        window.confirmLogoutAccount = async function() {
+            document.getElementById('logout-confirm-modal').classList.add('hidden');
+            if (unsubscribeJobs) unsubscribeJobs();
+            try { await signOut(auth); } catch (e) {}
+            showToast("Logout ho gaya!", "success");
+        };
+
+        window.toggleAutoPrint = function() {
+            autoPrintEnabled = document.getElementById('toggle-auto-print').checked;
+            document.getElementById('auto-print-status').textContent = autoPrintEnabled ? "ACTIVE: Auto-print enabled!" : "Manual approval required.";
+        };
+
+        function listenToPrintJobs() {
+            if (unsubscribeJobs) unsubscribeJobs();
+            try {
+                unsubscribeJobs = onSnapshot(collection(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs'), function(snap) {
+                    jobsList = snap.docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); }).sort(function(a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+                    renderQueue();
+                });
+            } catch (e) { console.warn(e); }
+        }
+
+        function renderQueue() {
+            const pending = jobsList.filter(function(j) { return j.status === 'pending'; }).length;
+            const printed = jobsList.filter(function(j) { return j.status === 'printed'; });
+            const rev = printed.reduce(function(s, j) { return s + (j.price || 0); }, 0);
+            document.getElementById('stat-pending').textContent = pending;
+            document.getElementById('stat-printed').textContent = printed.length;
+            document.getElementById('stat-revenue').textContent = '₹' + rev;
+            document.getElementById('license-usage-text').textContent = printed.length + ' / 50 Pages printed this month';
+            document.getElementById('license-bar').style.width = Math.min(100, (printed.length / 50) * 100) + '%';
+
+            const box = document.getElementById('print-queue-list');
+            if (!jobsList.length) {
+                box.innerHTML = '<div class="p-12 text-center text-sm text-slate-500">Abhi koi print request nahi hai.</div>';
+                return;
+            }
+            box.innerHTML = jobsList.map(function(j) {
+                return '<div class="p-4 flex items-center justify-between gap-3 flex-wrap">' +
+                    '<div>' +
+                    '<div class="font-bold text-sm">' + j.customerName + ' <span class="text-[11px] px-2 py-0.5 rounded-full ' + (j.status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800') + '">' + j.status + '</span></div>' +
+                    '<div class="text-xs text-slate-500 mt-0.5">' + (j.sizeType || 'doc').toUpperCase() + ' • ' + (j.colorMode || 'bw').toUpperCase() + ' • ' + (j.sideMode || 'single').toUpperCase() + ' • ' + (j.copies || 1) + ' Copy • ₹' + (j.price || 0) + '</div>' +
+                    '</div>' +
+                    '<div class="flex gap-2">' +
+                    '<button onclick="approveAndPrint(\'' + j.id + '\')" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Approve & Print</button>' +
+                    '<button onclick="deleteJob(\'' + j.id + '\')" class="px-2.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">Delete</button>' +
+                    '</div>' +
+                    '</div>';
+            }).join('');
+        }
+
+        window.approveAndPrint = async function(id) {
+            const job = jobsList.find(function(j) { return j.id === id; });
+            if (!job) return;
+            await updateDoc(doc(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs', id), { status: 'printed' });
+            const printArea = document.getElementById('print-area');
+            if (job.sizeType === 'aadhaar') {
+                printArea.innerHTML = (job.frontImg ? '<img src="' + job.frontImg + '" style="width:85.6mm;height:54mm;margin:5mm;">' : '') +
+                                      (job.backImg ? '<img src="' + job.backImg + '" style="width:85.6mm;height:54mm;margin:5mm;">' : '');
+            } else {
+                printArea.innerHTML = '<img src="' + job.generalImg + '" style="max-width:100%;">';
+            }
+            printArea.classList.remove('hidden');
+            setTimeout(function() {
+                window.print();
+                printArea.classList.add('hidden');
+            }, 300);
+        };
+
+        window.deleteJob = function(id) {
+            return deleteDoc(doc(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs', id));
+        };
+
+        window.clearCompletedJobs = async function() {
+            const done = jobsList.filter(function(x) { return x.status === 'printed'; });
+            for (const j of done) await deleteJob(j.id);
+        };
+
+        // Safe Firebase Init
+        try {
+            const app = getApps().length ? getApps()[0] : initializeApp(DEFAULT_CLOUD_CONFIG);
+            db = getFirestore(app);
+            auth = getAuth(app);
+
+            setPersistence(auth, browserLocalPersistence).catch(function(e) { console.warn(e); }).finally(function() {
+                onAuthStateChanged(auth, async function(user) {
+                    if (isQrCustomerSession) {
+                        if (!user) {
+                            try { await signInAnonymously(auth); } catch (e) {}
+                        }
+                        await loadShopSettings();
+                        document.getElementById('auth-gate-screen').classList.add('hidden');
+                        document.getElementById('main-app-shell').classList.remove('hidden');
+                        switchMode('customer');
+                        return;
+                    }
+                    if (user && !user.isAnonymous) {
+                        loggedInShopUser = user;
+                        try {
+                            const snap = await getDoc(doc(db, 'artifacts', appId, 'shop_owners', user.uid));
+                            if (snap.exists() && snap.data().shopId) currentShopId = snap.data().shopId;
+                            else await setDoc(doc(db, 'artifacts', appId, 'shop_owners', user.uid), { shopId: currentShopId, shopName: user.displayName || 'Shop Admin' }, { merge: true });
+                            document.getElementById('standee-shop-title').textContent = (snap.exists() && snap.data().shopName) || user.displayName || 'Print Shop';
+                        } catch (e) { console.warn(e); }
+                        localStorage.setItem('qp_unique_shop_id', currentShopId);
+                        document.getElementById('display-shop-id').textContent = currentShopId;
+                        await loadShopSettings();
+                        document.getElementById('auth-gate-screen').classList.add('hidden');
+                        document.getElementById('main-app-shell').classList.remove('hidden');
+                        switchMode('shop');
+                        listenToPrintJobs();
+                    } else {
+                        loggedInShopUser = null;
+                        document.getElementById('auth-gate-screen').classList.remove('hidden');
+                        document.getElementById('main-app-shell').classList.add('hidden');
+                    }
+                });
+            });
+        } catch (err) {
+            console.error("Firebase Init Error:", err);
+            showToast("Firebase offline mode", "error");
+        }
+    </script>
+</body>
+</html>
