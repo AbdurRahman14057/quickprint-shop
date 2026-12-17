@@ -8,12 +8,6 @@
     <script>tailwind.config = { darkMode: 'class' }</script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <script>
-        if (window.pdfjsLib) {
-            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        }
-    </script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
@@ -38,15 +32,15 @@
         @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200 min-h-screen">
+<body class="bg-[#f8f9fc] text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200 min-h-screen">
 
     <div id="toast-container" class="fixed bottom-24 right-5 z-[80] flex flex-col gap-2 pointer-events-none no-print"></div>
 
-    <!-- 1. FULL-SCREEN SHOPKEEPER AUTH GATE (VISIBLE BY DEFAULT — NO WHITE SCREEN) -->
+    <!-- 1. AUTH GATE SCREEN (VISIBLE BY DEFAULT) -->
     <section id="auth-gate-screen" class="min-h-screen auth-wallpaper flex flex-col justify-between p-4 sm:p-6 no-print">
         <div class="max-w-6xl w-full mx-auto flex items-center justify-between pt-2">
             <div class="flex items-center gap-2.5">
-                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-lg"><i data-lucide="printer" class="w-6 h-6"></i></div>
+                <div class="bg-[#5145e5] text-white p-2 rounded-xl shadow-lg"><i data-lucide="printer" class="w-6 h-6"></i></div>
                 <span class="font-bold text-xl text-white">QuickPrint<span class="text-indigo-400">QR</span></span>
             </div>
             <button onclick="toggleTheme()" class="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 border border-white/15" title="Dark / Light Mode">
@@ -61,7 +55,6 @@
                     <button type="button" id="tab-btn-register" onclick="switchAuthTab('register')" class="py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300">New Register</button>
                 </div>
 
-                <!-- Login -->
                 <form id="form-shop-login" onsubmit="handleEmailLogin(event)" class="space-y-4">
                     <div class="text-center"><h1 class="text-xl font-extrabold dark:text-white">Welcome Back!</h1></div>
                     <input type="email" id="login-email" required placeholder="Email Address" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm outline-none focus:border-indigo-500">
@@ -69,10 +62,9 @@
                     <div class="text-right">
                         <button type="button" onclick="switchAuthTab('forgot')" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Forgot Password / Hint?</button>
                     </div>
-                    <button type="submit" id="btn-email-login" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Login to Dashboard</button>
+                    <button type="submit" id="btn-email-login" class="w-full py-3 rounded-xl bg-[#5145e5] hover:bg-indigo-700 text-white font-bold text-sm">Login to Dashboard</button>
                 </form>
 
-                <!-- Register -->
                 <form id="form-shop-register" onsubmit="handleEmailRegister(event)" class="hidden space-y-3.5">
                     <div class="text-center"><h1 class="text-xl font-extrabold dark:text-white">Nayi Shop Register Karein</h1></div>
                     <input type="text" id="reg-shop-name" required placeholder="Shop / Owner Name" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
@@ -82,7 +74,6 @@
                     <button type="submit" id="btn-email-register" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">Create Shop Account</button>
                 </form>
 
-                <!-- Forgot Password -->
                 <div id="form-shop-forgot" class="hidden space-y-3.5">
                     <h1 class="text-lg font-extrabold text-center dark:text-white">Password Hint & Reset</h1>
                     <input type="email" id="forgot-email" placeholder="Registered Email Address" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
@@ -92,12 +83,11 @@
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <button type="button" onclick="checkSavedPasswordHint()" class="py-2.5 rounded-xl bg-amber-500 text-white font-bold text-xs">Show Hint</button>
-                        <button type="button" onclick="sendPasswordResetEmailLink()" class="py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs">Send Reset Link</button>
+                        <button type="button" onclick="sendPasswordResetEmailLink()" class="py-2.5 rounded-xl bg-[#5145e5] text-white font-bold text-xs">Send Reset Link</button>
                     </div>
                     <button type="button" onclick="switchAuthTab('login')" class="w-full text-xs font-bold text-slate-500 hover:text-indigo-500">← Back to Login</button>
                 </div>
 
-                <!-- Google Sign-In -->
                 <div id="auth-google-divider-section" class="mt-5">
                     <div class="relative flex py-2 items-center">
                         <div class="flex-grow border-t border-slate-200 dark:border-slate-700"></div>
@@ -120,182 +110,335 @@
     </section>
 
     <!-- 2. MAIN APP SHELL -->
-    <div id="main-app-shell" class="hidden">
+    <div id="main-app-shell" class="hidden min-h-screen flex flex-col">
 
-        <nav class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 no-print shadow-sm">
-            <div class="max-w-7xl mx-auto px-4 h-16 flex justify-between items-center gap-2">
-                <div class="flex items-center gap-2">
-                    <div class="bg-indigo-600 text-white p-2 rounded-xl"><i data-lucide="printer" class="w-5 h-5"></i></div>
-                    <span class="font-bold text-lg sm:text-xl">QuickPrint<span class="text-indigo-600 dark:text-indigo-400">QR</span></span>
+        <!-- TOP NAVBAR (EXACT SCREENSHOT STYLE) -->
+        <nav class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 no-print">
+            <div class="max-w-[1400px] mx-auto px-4 sm:px-6 h-16 flex justify-between items-center gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-[#5145e5] text-white p-2 rounded-xl shadow-sm"><i data-lucide="printer" class="w-5 h-5"></i></div>
+                    <span class="font-extrabold text-xl tracking-tight">QuickPrint<span class="text-[#5145e5]">QR</span></span>
+                    <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">Shop Admin</span>
                 </div>
 
-                <!-- Shop Controls -->
-                <div id="nav-shop-controls" class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
-                    <button onclick="switchMode('customer')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center gap-1" title="Customer View">
-                        <i data-lucide="smartphone" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Customer</span>
-                    </button>
-                    <button onclick="openSettingsModal()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1">
-                        <i data-lucide="settings" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Settings</span>
-                    </button>
-                    <button onclick="document.getElementById('license-modal').classList.remove('hidden')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1">
-                        <i data-lucide="key" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">License</span>
-                    </button>
-                    <button onclick="document.getElementById('about-modal').classList.remove('hidden')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold" title="About / Support">
-                        <i data-lucide="info" class="w-4 h-4"></i>
-                    </button>
-                    <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800" title="Dark / Light Mode">
-                        <i data-lucide="moon" class="w-4 h-4"></i>
-                    </button>
-                    <button onclick="openLogoutConfirmModal()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-1">
-                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Logout</span>
-                    </button>
-                </div>
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- Shop PC / Customer Pill Switcher -->
+                    <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700">
+                        <button id="nav-tab-shop" onclick="switchMode('shop')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-[#5145e5] dark:text-indigo-300 shadow-sm transition-all">
+                            <i data-lucide="monitor" class="w-3.5 h-3.5"></i><span>Shop PC</span>
+                        </button>
+                        <button id="nav-tab-customer" onclick="switchMode('customer')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition-all">
+                            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i><span>Customer</span>
+                        </button>
+                    </div>
 
-                <!-- Customer Controls -->
-                <div id="nav-customer-controls" class="hidden items-center gap-2">
-                    <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800"><i data-lucide="moon" class="w-4 h-4"></i></button>
-                    <span class="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-xs font-bold">Customer Portal</span>
+                    <!-- Quick Action Icons -->
+                    <button onclick="openSettingsModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-[#5145e5]" title="Settings"><i data-lucide="settings" class="w-4 h-4"></i></button>
+                    <button onclick="document.getElementById('license-modal').classList.remove('hidden')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-emerald-600" title="License"><i data-lucide="key" class="w-4 h-4"></i></button>
+                    <button onclick="document.getElementById('about-modal').classList.remove('hidden')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="About / Support"><i data-lucide="info" class="w-4 h-4"></i></button>
+
+                    <!-- User Badge + Logout (Exact Screenshot Style) -->
+                    <div id="nav-user-badge" class="hidden md:flex items-center gap-2.5 pl-2 pr-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                        <div class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-[#5145e5] dark:text-indigo-300 flex items-center justify-center"><i data-lucide="store" class="w-4 h-4"></i></div>
+                        <div class="leading-tight">
+                            <div id="nav-owner-name" class="text-[11px] font-bold text-slate-800 dark:text-white">Shop Admin</div>
+                            <div id="nav-shop-id" class="text-[10px] font-bold text-[#5145e5] dark:text-indigo-400">SHOP-0000</div>
+                        </div>
+                        <button onclick="openLogoutConfirmModal()" class="ml-1 flex items-center gap-1 text-[11px] font-bold text-rose-600 hover:text-rose-700">
+                            <i data-lucide="log-out" class="w-3.5 h-3.5"></i><span>Logout</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </nav>
 
-        <!-- VIEW: SHOPKEEPER DASHBOARD -->
-        <main id="view-shop" class="max-w-7xl mx-auto px-4 py-6 fade-in no-print">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex justify-between items-center">
-                    <div><p class="text-xs text-slate-500 font-semibold uppercase">Pending Queue</p><h3 id="stat-pending" class="text-2xl font-bold mt-1">0</h3></div>
-                    <div class="p-3 bg-amber-50 dark:bg-amber-900/30 text-amber-600 rounded-xl"><i data-lucide="clock" class="w-6 h-6"></i></div>
-                </div>
-                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex justify-between items-center">
-                    <div><p class="text-xs text-slate-500 font-semibold uppercase">Printed Today</p><h3 id="stat-printed" class="text-2xl font-bold mt-1">0</h3></div>
-                    <div class="p-3 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 rounded-xl"><i data-lucide="check-circle-2" class="w-6 h-6"></i></div>
-                </div>
-                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex justify-between items-center">
-                    <div><p class="text-xs text-slate-500 font-semibold uppercase">Est. Revenue</p><h3 id="stat-revenue" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">₹0</h3></div>
-                    <div class="p-3 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 rounded-xl"><i data-lucide="indian-rupee" class="w-6 h-6"></i></div>
-                </div>
-                <div class="bg-slate-900 text-white p-4 rounded-2xl flex flex-col justify-between">
-                    <div class="flex justify-between items-center">
-                        <span class="text-xs font-bold uppercase text-slate-300">Auto-Approve Print</span>
-                        <input type="checkbox" id="toggle-auto-print" onchange="toggleAutoPrint()" class="w-5 h-5 accent-emerald-500 cursor-pointer">
+        <!-- VIEW 1: SHOPKEEPER DASHBOARD (EXACT SCREENSHOT LAYOUT) -->
+        <main id="view-shop" class="flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-5 fade-in no-print space-y-5">
+
+            <!-- Connected Shop Printer Bar -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-sm">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="printer" class="w-5 h-5"></i>
                     </div>
-                    <p id="auto-print-status" class="text-xs text-slate-400 mt-2">Manual approval required.</p>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-sm font-bold text-slate-800 dark:text-white">Connected Shop Printer</h2>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Ready</span>
+                        </div>
+                        <p class="text-xs text-slate-500">Apna default printer chunein taaki Approve karte hi print dialog khul jaye.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="printer-select" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold outline-none max-w-[240px]">
+                        <option>System Default Printer (Auto Detect)</option>
+                        <option>HP LaserJet Pro (B&W)</option>
+                        <option>Epson EcoTank (Color)</option>
+                    </select>
+                    <button onclick="showToast('Test print dialog ready!', 'success')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shrink-0">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i> Test Printer
+                    </button>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div class="lg:col-span-4">
-                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden sticky top-24">
-                        <div class="bg-indigo-600 p-5 text-white text-center">
-                            <span class="text-[10px] font-bold uppercase px-2.5 py-1 bg-white/20 rounded-full">SCAN TO PRINT</span>
-                            <h2 id="standee-shop-title" class="text-lg font-bold mt-2">Apne Documents Print Karein</h2>
-                        </div>
-                        <div class="p-6 flex flex-col items-center">
-                            <div id="shop-qrcode" class="p-3 bg-white border-2 border-dashed border-indigo-200 rounded-2xl mb-4"></div>
-                            <div class="w-full bg-slate-100 dark:bg-slate-800 px-4 py-2.5 rounded-xl flex justify-between items-center mb-3">
-                                <div>
-                                    <span class="text-[10px] font-bold text-slate-400 uppercase block">Your Shop ID</span>
-                                    <span id="display-shop-id" class="font-mono font-bold text-sm">SHOP-0000</span>
+            <!-- 4 Stats Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex justify-between items-center shadow-sm">
+                    <div>
+                        <p class="text-[11px] text-slate-500 font-bold uppercase tracking-wide">Pending Queue</p>
+                        <h3 id="stat-pending" class="text-3xl font-extrabold mt-1">0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-500 flex items-center justify-center"><i data-lucide="clock" class="w-5 h-5"></i></div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex justify-between items-center shadow-sm">
+                    <div>
+                        <p class="text-[11px] text-slate-500 font-bold uppercase tracking-wide">Printed Today</p>
+                        <h3 id="stat-printed" class="text-3xl font-extrabold mt-1">0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-500 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex justify-between items-center shadow-sm">
+                    <div>
+                        <p class="text-[11px] text-slate-500 font-bold uppercase tracking-wide">Estimated Revenue</p>
+                        <h3 id="stat-revenue" class="text-3xl font-extrabold text-[#5145e5] dark:text-indigo-400 mt-1">₹0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-[#5145e5] flex items-center justify-center"><i data-lucide="indian-rupee" class="w-5 h-5"></i></div>
+                </div>
+                <div class="bg-[#0f172a] text-white p-5 rounded-2xl flex flex-col justify-between shadow-sm">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold uppercase tracking-wide text-slate-200">Auto-Approve Print</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-auto-print" onchange="toggleAutoPrint()" class="sr-only peer">
+                            <div class="w-10 h-5 bg-slate-600 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                        </label>
+                    </div>
+                    <p id="auto-print-status" class="text-xs text-slate-400 mt-2">Manual PC approval required before printing.</p>
+                </div>
+            </div>
+
+            <!-- Main 2-Column Content -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+                <!-- Left QR Standee Card -->
+                <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+                    <div class="bg-[#5145e5] px-5 py-6 text-white text-center">
+                        <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-3 py-1 bg-white/20 rounded-full">Scan to Print</span>
+                        <h2 id="standee-shop-title" class="text-xl font-extrabold mt-2.5">Print Shop</h2>
+                        <p class="text-xs text-indigo-100 mt-1">No WhatsApp or Email needed! Scan & Upload directly.</p>
+                    </div>
+                    <div class="p-6 flex flex-col items-center">
+                        <div id="shop-qrcode" class="p-4 bg-white border-2 border-dashed border-indigo-200 rounded-2xl mb-5"></div>
+
+                        <div class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 px-4 py-3 rounded-xl flex justify-between items-center mb-3">
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase">Your Shop ID</span>
+                                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">Synced ✓</span>
                                 </div>
-                                <div class="flex gap-1">
-                                    <button onclick="switchOrEditShopId()" class="px-2 py-1 text-[11px] font-bold rounded hover:bg-slate-200 dark:hover:bg-slate-700">Edit</button>
-                                    <button onclick="copyShopLink()" class="p-1.5 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded"><i data-lucide="copy" class="w-4 h-4"></i></button>
-                                </div>
+                                <span id="display-shop-id" class="font-mono font-extrabold text-sm">SHOP-0000</span>
                             </div>
-                            <button onclick="switchMode('customer')" class="w-full py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-bold text-xs border border-indigo-200 dark:border-indigo-800">
-                                Test Customer Mobile View
-                            </button>
+                            <div class="flex items-center gap-1">
+                                <button onclick="switchOrEditShopId()" class="px-2 py-1 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg">Edit</button>
+                                <button onclick="copyShopLink()" class="p-1.5 text-[#5145e5] hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-lg" title="Copy Customer Link"><i data-lucide="copy" class="w-4 h-4"></i></button>
+                            </div>
+                        </div>
+
+                        <button onclick="switchMode('customer')" class="w-full py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 text-[#5145e5] dark:text-indigo-300 hover:bg-indigo-50 text-xs font-bold flex items-center justify-center gap-1.5 mb-2.5">
+                            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Test Customer Mobile View
+                        </button>
+
+                        <div class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex justify-between items-center text-xs">
+                            <span class="text-slate-500 flex items-center gap-1.5"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Admin PIN: <strong id="display-admin-pin" class="text-slate-800 dark:text-white">1234</strong></span>
+                            <button onclick="changeAdminPin()" class="font-bold text-[#5145e5] hover:underline">Change</button>
                         </div>
                     </div>
                 </div>
 
-                <div class="lg:col-span-8">
-                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-                        <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center flex-wrap gap-2">
-                            <h2 class="text-base font-bold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span> Incoming Print Requests</h2>
+                <!-- Right Incoming Print Requests -->
+                <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center flex-wrap gap-2">
+                        <h2 class="text-base font-extrabold flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span> Incoming Print Requests
+                        </h2>
+                        <div class="flex items-center gap-3">
+                            <button onclick="createDemoJob()" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold text-slate-700 dark:text-slate-200">+ Test Demo Job</button>
                             <button onclick="clearCompletedJobs()" class="text-xs font-bold text-rose-600 hover:underline">Clear Printed</button>
                         </div>
-                        <div id="print-queue-list" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-[600px] overflow-y-auto">
-                            <div class="p-12 text-center text-sm text-slate-500">Abhi koi print request nahi hai.</div>
-                        </div>
+                    </div>
+                    <div id="print-queue-list" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-[600px] overflow-y-auto">
+                        <div class="p-12 text-center text-sm text-slate-400">Abhi koi print request nahi hai.</div>
                     </div>
                 </div>
             </div>
         </main>
 
-        <!-- VIEW: CUSTOMER PORTAL -->
-        <main id="view-customer" class="hidden max-w-xl mx-auto px-4 py-6 fade-in no-print">
-            <div class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl p-5 text-white shadow-lg mb-5">
-                <span class="text-[11px] font-bold uppercase bg-white/20 px-2.5 py-0.5 rounded-full">Shop: <span id="cust-connected-shop-id">SHOP</span></span>
-                <h1 class="text-xl font-bold mt-2">Self-Service Print Upload</h1>
-                <p class="text-xs text-indigo-100">Photo select karein, crop karein aur seedha print ke liye bhejein</p>
+        <!-- VIEW 2: CUSTOMER PORTAL (EXACT SCREENSHOT LAYOUT) -->
+        <main id="view-customer" class="hidden flex-1 max-w-xl w-full mx-auto px-4 py-6 fade-in no-print space-y-4">
+
+            <!-- Purple Gradient Header Banner -->
+            <div class="bg-gradient-to-r from-[#5145e5] to-[#7c3aed] rounded-2xl p-5 text-white shadow-lg flex items-center justify-between">
+                <div>
+                    <span class="inline-block text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">Connected to <span id="cust-connected-shop-id">SHOP-0000</span></span>
+                    <h1 class="text-xl font-extrabold mt-2">Self-Service Print Upload</h1>
+                    <p class="text-xs text-indigo-100 mt-0.5">Select size, color & send directly to shop printer</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                    <i data-lucide="qr-code" class="w-6 h-6 text-white"></i>
+                </div>
             </div>
 
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-sm">
+            <!-- Card 1: Customer Details & File Upload -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-4">
+                <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-[#5145e5] text-xs font-extrabold flex items-center justify-center">1</span>
+                    <h2 class="text-xs font-extrabold uppercase tracking-wide">Customer Details & File Upload</h2>
+                </div>
+
                 <div>
-                    <label class="block text-xs font-bold mb-1">Aapka Naam</label>
-                    <input type="text" id="cust-name" placeholder="e.g. Rahul Kumar" class="w-full px-3.5 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
+                    <label class="block text-xs font-bold mb-1.5 text-slate-700 dark:text-slate-300">Aapka Naam (Customer Name)</label>
+                    <input type="text" id="cust-name" placeholder="e.g. Rahul Kumar" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 text-sm outline-none focus:border-[#5145e5]">
                 </div>
 
-                <div class="grid grid-cols-3 gap-2">
-                    <button type="button" onclick="selectPrintSize('aadhaar')" data-size="aadhaar" class="size-card p-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 dark:bg-indigo-900/30 text-center text-xs font-bold">🪪 ID Card</button>
-                    <button type="button" onclick="selectPrintSize('a4')" data-size="a4" class="size-card p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-center text-xs font-bold">📄 A4 Doc</button>
-                    <button type="button" onclick="selectPrintSize('passport')" data-size="passport" class="size-card p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-center text-xs font-bold">🖼️ Passport</button>
+                <div>
+                    <label class="block text-xs font-bold mb-2 text-slate-700 dark:text-slate-300">Print Size & Type Chunein (Select Size)</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" onclick="selectPrintSize('aadhaar')" data-size="aadhaar" class="size-card relative p-3 rounded-xl border-2 border-[#5145e5] bg-indigo-50/40 dark:bg-indigo-900/20 text-left transition-all">
+                            <span class="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-[#5145e5] text-white text-[9px] font-bold">Popular</span>
+                            <div class="text-base mb-1">🪪</div>
+                            <div class="text-xs font-bold">Aadhaar / ID Card</div>
+                            <div class="text-[10px] text-slate-500">Both Side Smart Card Size</div>
+                        </button>
+                        <button type="button" onclick="selectPrintSize('a4')" data-size="a4" class="size-card relative p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-left transition-all">
+                            <span class="absolute top-2 right-2 text-slate-400 text-[9px] font-semibold">Standard</span>
+                            <div class="text-base mb-1">📄</div>
+                            <div class="text-xs font-bold">A4 Document</div>
+                            <div class="text-[10px] text-slate-500">PDF, Notes, Forms, Certificates</div>
+                        </button>
+                        <button type="button" onclick="selectPrintSize('passport')" data-size="passport" class="size-card relative p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-left transition-all">
+                            <span class="absolute top-2 right-2 text-slate-400 text-[9px] font-semibold">4x6 inch</span>
+                            <div class="text-base mb-1">🖼️</div>
+                            <div class="text-xs font-bold">Passport Size Photo</div>
+                            <div class="text-[10px] text-slate-500">4x6 inch Paper (12 Photos)</div>
+                        </button>
+                        <button type="button" onclick="selectPrintSize('legal')" data-size="legal" class="size-card relative p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-left transition-all">
+                            <span class="absolute top-2 right-2 text-slate-400 text-[9px] font-semibold">Large</span>
+                            <div class="text-base mb-1">📑</div>
+                            <div class="text-xs font-bold">Legal / A3 Sheet</div>
+                            <div class="text-[10px] text-slate-500">Registry, Posters, Maps</div>
+                        </button>
+                    </div>
                 </div>
 
+                <!-- Amber Tip Box -->
+                <div id="id-tip-box" class="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 text-[11px] text-amber-800 dark:text-amber-300 font-medium flex gap-2">
+                    <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-amber-500"></i>
+                    <span>Aadhaar / PAN / Voter ID ke liye Front aur Back dono photo upload karein. Shop ke PC par ye automatic card size (85.6mm x 54mm) mein set ho jayega!</span>
+                </div>
+
+                <!-- Upload Boxes -->
                 <div id="aadhaar-upload-box" class="grid grid-cols-2 gap-3">
-                    <label class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-4 text-center cursor-pointer relative overflow-hidden min-h-[110px] flex flex-col items-center justify-center">
+                    <label class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#5145e5] rounded-xl p-4 text-center cursor-pointer relative overflow-hidden min-h-[110px] flex flex-col items-center justify-center transition-colors">
                         <input type="file" accept="image/*" class="hidden" onchange="openCropperFromFile(event, 'front')">
-                        <span id="preview-front-placeholder" class="text-xs font-bold">Front Photo<br><span class="text-[10px] text-slate-400">(Tap & Crop)</span></span>
+                        <div id="preview-front-placeholder" class="flex flex-col items-center gap-1">
+                            <i data-lucide="credit-card" class="w-5 h-5 text-indigo-400"></i>
+                            <span class="text-xs font-bold">Front Side</span>
+                            <span class="text-[10px] text-slate-400">Tap to upload & crop</span>
+                        </div>
                         <img id="preview-front-img" class="hidden absolute inset-0 w-full h-full object-cover">
                     </label>
-                    <label class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-4 text-center cursor-pointer relative overflow-hidden min-h-[110px] flex flex-col items-center justify-center">
+                    <label class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#5145e5] rounded-xl p-4 text-center cursor-pointer relative overflow-hidden min-h-[110px] flex flex-col items-center justify-center transition-colors">
                         <input type="file" accept="image/*" class="hidden" onchange="openCropperFromFile(event, 'back')">
-                        <span id="preview-back-placeholder" class="text-xs font-bold">Back Photo<br><span class="text-[10px] text-slate-400">(Tap & Crop)</span></span>
+                        <div id="preview-back-placeholder" class="flex flex-col items-center gap-1">
+                            <i data-lucide="flip-horizontal" class="w-5 h-5 text-indigo-400"></i>
+                            <span class="text-xs font-bold">Back Side</span>
+                            <span class="text-[10px] text-slate-400">Tap to upload & crop</span>
+                        </div>
                         <img id="preview-back-img" class="hidden absolute inset-0 w-full h-full object-cover">
                     </label>
                 </div>
 
                 <div id="general-upload-box" class="hidden">
-                    <label class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-6 text-center cursor-pointer flex flex-col items-center justify-center min-h-[120px]">
+                    <label class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#5145e5] rounded-xl p-6 text-center cursor-pointer flex flex-col items-center justify-center min-h-[120px] transition-colors">
                         <input type="file" accept="image/*,application/pdf" class="hidden" onchange="openCropperFromFile(event, 'general')">
+                        <i data-lucide="upload-cloud" class="w-7 h-7 text-indigo-400 mb-1.5"></i>
                         <span id="general-file-info" class="text-xs font-bold">Photo (Auto-Crop) ya PDF Select Karein</span>
                     </label>
                 </div>
+            </div>
 
-                <div class="grid grid-cols-3 gap-2">
-                    <select id="cust-color" onchange="calculateEstimate()" class="px-2.5 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs font-semibold">
-                        <option value="bw">B&W</option>
-                        <option value="color">Color</option>
-                    </select>
-                    <select id="cust-side" onchange="calculateEstimate()" class="px-2.5 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs font-semibold">
-                        <option value="single">Single Side</option>
-                        <option value="double">Double Side</option>
-                    </select>
-                    <input type="number" id="print-copies" value="1" min="1" max="50" onchange="calculateEstimate()" class="px-2.5 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs font-bold text-center" title="Copies">
+            <!-- Card 2: Print Options & Customization -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-4">
+                <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-[#5145e5] text-xs font-extrabold flex items-center justify-center">2</span>
+                    <h2 class="text-xs font-extrabold uppercase tracking-wide">Print Options & Customization</h2>
                 </div>
 
-                <input type="text" id="cust-note" placeholder="Shopkeeper ke liye note (Optional)" class="w-full px-3.5 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
-
-                <div class="flex items-center justify-between pt-2">
-                    <div>
-                        <span class="text-[11px] text-slate-500 block">Estimated Charge</span>
-                        <span id="cust-price-estimate" class="text-xl font-extrabold text-indigo-600 dark:text-indigo-400">₹1</span>
+                <div>
+                    <label class="block text-xs font-bold mb-2 text-slate-700 dark:text-slate-300">Color Option</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" id="opt-color-color" onclick="setColorMode('color')" class="p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 flex items-center gap-2.5 text-left">
+                            <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-yellow-400 via-rose-500 to-cyan-500 shrink-0"></span>
+                            <div>
+                                <div class="text-xs font-bold">Full Color</div>
+                                <div id="label-rate-color" class="text-[10px] text-slate-500">₹10 / page</div>
+                            </div>
+                        </button>
+                        <button type="button" id="opt-color-bw" onclick="setColorMode('bw')" class="p-3 rounded-xl border-2 border-[#5145e5] bg-indigo-50/40 dark:bg-indigo-900/20 flex items-center gap-2.5 text-left">
+                            <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-slate-900 to-slate-400 shrink-0"></span>
+                            <div>
+                                <div class="text-xs font-bold">Black & White</div>
+                                <div id="label-rate-bw" class="text-[10px] text-slate-500">₹2 / page</div>
+                            </div>
+                        </button>
                     </div>
-                    <button id="btn-submit-job" onclick="submitPrintJob()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md">Send to Printer</button>
                 </div>
 
-                <div id="customer-status-tracker" class="hidden p-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-center text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                    ✓ Document Shop PC par pahunch gaya hai!
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold mb-1.5 text-slate-700 dark:text-slate-300">Number of Copies</label>
+                        <div class="flex items-center border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-800">
+                            <button type="button" onclick="adjustCopies(-1)" class="px-3.5 py-2 text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-700">-</button>
+                            <input type="number" id="print-copies" value="1" min="1" max="50" onchange="calculateEstimate()" class="w-full text-center bg-transparent text-sm font-extrabold outline-none">
+                            <button type="button" onclick="adjustCopies(1)" class="px-3.5 py-2 text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-700">+</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1.5 text-slate-700 dark:text-slate-300">Paper / Finish</label>
+                        <select id="cust-paper" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold outline-none">
+                            <option>Normal 75 GSM Paper</option>
+                            <option>Thick 100 GSM Bond</option>
+                            <option>Glossy Photo Paper</option>
+                        </select>
+                    </div>
                 </div>
+
+                <div>
+                    <label class="block text-xs font-bold mb-1.5 text-slate-700 dark:text-slate-300">Shopkeeper ke liye Note (Optional)</label>
+                    <input type="text" id="cust-note" placeholder="e.g. lamination bhi kar dena bhaiya" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 text-xs outline-none focus:border-[#5145e5]">
+                </div>
+            </div>
+
+            <!-- Card 3: Estimated Charge + Send to Printer -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm flex items-center justify-between gap-3">
+                <div>
+                    <span class="text-[11px] font-medium text-slate-500 block">Estimated Charge</span>
+                    <span id="cust-price-estimate" class="text-2xl font-extrabold text-[#5145e5] dark:text-indigo-400">₹2</span>
+                </div>
+                <button id="btn-submit-job" onclick="submitPrintJob()" class="px-6 py-3 rounded-xl bg-[#5145e5] hover:bg-indigo-700 text-white font-bold text-sm shadow-md flex items-center gap-2">
+                    <i data-lucide="send" class="w-4 h-4"></i> Send to Printer
+                </button>
+            </div>
+
+            <div id="customer-status-tracker" class="hidden p-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 text-center text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                ✓ Document Shop PC par pahunch gaya hai!
             </div>
         </main>
 
-        <footer class="py-5 text-center text-xs text-slate-500 no-print">
-            Made by <strong class="text-slate-800 dark:text-white">Abdur Rahman</strong>, Siddharthnagar • Support: <a href="https://wa.me/917217357038" target="_blank" class="text-indigo-600 dark:text-indigo-400 font-bold hover:underline">+91 7217357038</a>
+        <footer class="py-5 text-center text-xs text-slate-500 no-print border-t border-slate-200/60 dark:border-slate-800/60 mt-auto">
+            Made by <strong class="text-slate-800 dark:text-white">Abdur Rahman</strong>, <span class="text-[#5145e5] font-semibold">Siddharthnagar</span>
         </footer>
 
-        <!-- FLOATING WHATSAPP BUTTON -->
+        <!-- FLOATING GLOWING WHATSAPP BUTTON (BOTTOM-RIGHT CORNER) -->
         <a href="https://wa.me/917217357038?text=Hi%20Abdur%2C%20I%20need%20help%20with%20QuickPrint%20QR." target="_blank" rel="noopener noreferrer"
            aria-label="WhatsApp Support" title="Chat on WhatsApp (+91 7217357038)"
            class="fixed bottom-5 right-5 z-[60] no-print flex items-center justify-center w-14 h-14 rounded-full bg-[#25D366] text-white transition-transform duration-200 hover:scale-110 active:scale-95"
@@ -314,7 +457,7 @@
                 <button onclick="document.getElementById('settings-modal').classList.add('hidden')"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <div class="flex overflow-x-auto gap-1 px-4 pt-3 border-b dark:border-slate-800 text-xs font-bold">
-                <button onclick="switchSettingTab('printers')" class="stab px-3 py-2 rounded-t-lg bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600" data-tab="printers">🖨️ Printers</button>
+                <button onclick="switchSettingTab('printers')" class="stab px-3 py-2 rounded-t-lg bg-indigo-50 dark:bg-indigo-900/40 text-[#5145e5]" data-tab="printers">🖨️ Printers</button>
                 <button onclick="switchSettingTab('pricing')" class="stab px-3 py-2 rounded-t-lg text-slate-500" data-tab="pricing">💰 Pricing & Payment</button>
                 <button onclick="switchSettingTab('razorpay')" class="stab px-3 py-2 rounded-t-lg text-slate-500" data-tab="razorpay">⚡ Razorpay Keys</button>
                 <button onclick="switchSettingTab('cashfree')" class="stab px-3 py-2 rounded-t-lg text-slate-500" data-tab="cashfree">💳 Cashfree Keys</button>
@@ -324,27 +467,18 @@
                 <div id="tab-panel-printers" class="space-y-3">
                     <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border dark:border-slate-700">
                         <span class="text-xs font-bold">Theme Appearance (Dark / Light Mode)</span>
-                        <button onclick="toggleTheme()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Switch Dark / Light</button>
+                        <button onclick="toggleTheme()" class="px-3 py-1.5 rounded-lg bg-[#5145e5] text-white text-xs font-bold">Switch Dark / Light</button>
                     </div>
                     <input id="set-printer-bw" placeholder="Black & White Printer" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
                     <input id="set-printer-color" placeholder="Color Printer" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
                     <input id="set-printer-duplex" placeholder="Double-Side Dedicated Printer (Duplex)" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
-                    <div class="flex gap-2 pt-1">
-                        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Print Your QR</button>
-                        <button onclick="showToast('Test Print ready!')" class="px-4 py-2 rounded-xl border dark:border-slate-600 text-xs font-bold">Test Print</button>
-                    </div>
                 </div>
                 <div id="tab-panel-pricing" class="hidden space-y-3">
                     <div class="grid grid-cols-2 gap-3">
-                        <div><label class="text-xs font-bold block mb-1">Single-Side B&W (₹/page)</label><input id="set-bw-single" type="number" step="0.5" value="1" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs"></div>
-                        <div><label class="text-xs font-bold block mb-1">Double-Side B&W (₹/page)</label><input id="set-bw-double" type="number" step="0.5" value="1.5" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs"></div>
-                        <div><label class="text-xs font-bold block mb-1">Single-Side Color (₹/page)</label><input id="set-color-single" type="number" step="0.5" value="5" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs"></div>
-                        <div><label class="text-xs font-bold block mb-1">Double-Side Color (₹/page)</label><input id="set-color-double" type="number" step="0.5" value="8" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs"></div>
-                    </div>
-                    <div class="space-y-2 pt-2 text-xs font-semibold">
-                        <label class="flex items-center gap-2"><input id="set-enable-cash" type="checkbox" checked> Enable Cash at Counter Payment</label>
-                        <label class="flex items-center gap-2"><input id="set-enable-razorpay" type="checkbox"> Enable Razorpay Online Payment</label>
-                        <label class="flex items-center gap-2"><input id="set-enable-cashfree" type="checkbox"> Enable Cashfree Online Payment</label>
+                        <div><label class="text-xs font-bold block mb-1">Single-Side B&W (₹/page)</label><input id="set-bw-single" type="number" step="0.5" value="2" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs"></div>
+                        <div><label class="text-xs font-bold block mb-1">Double-Side B&W (₹/page)</label><input id="set-bw-double" type="number" step="0.5" value="3" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs"></div>
+                        <div><label class="text-xs font-bold block mb-1">Single-Side Color (₹/page)</label><input id="set-color-single" type="number" step="0.5" value="10" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs"></div>
+                        <div><label class="text-xs font-bold block mb-1">Double-Side Color (₹/page)</label><input id="set-color-double" type="number" step="0.5" value="15" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs"></div>
                     </div>
                 </div>
                 <div id="tab-panel-razorpay" class="hidden space-y-3">
@@ -354,10 +488,6 @@
                 <div id="tab-panel-cashfree" class="hidden space-y-3">
                     <input id="set-cf-app" placeholder="Cashfree App ID / Client ID" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
                     <input id="set-cf-secret" type="password" placeholder="Cashfree Secret Key" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
-                    <select id="set-cf-env" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs">
-                        <option value="PROD">PROD (Live / Production)</option>
-                        <option value="TEST">TEST (Sandbox)</option>
-                    </select>
                 </div>
                 <div id="tab-panel-shopinfo" class="hidden space-y-3">
                     <div><label class="text-xs font-bold block mb-1">Shop ID</label><input id="info-shop-id" readonly class="w-full px-3 py-2 rounded-xl border bg-slate-100 dark:bg-slate-800 dark:border-slate-700 text-xs font-mono"></div>
@@ -365,7 +495,7 @@
                 </div>
             </div>
             <div class="p-4 border-t dark:border-slate-800 flex justify-end gap-2 bg-slate-50 dark:bg-slate-800/50">
-                <button onclick="saveAllSettings()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">Save Settings</button>
+                <button onclick="saveAllSettings()" class="px-5 py-2.5 rounded-xl bg-[#5145e5] hover:bg-indigo-700 text-white font-bold text-xs">Save Settings</button>
                 <button onclick="document.getElementById('settings-modal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border dark:border-slate-600 text-xs font-bold">Close</button>
             </div>
         </div>
@@ -378,41 +508,44 @@
             <div class="text-xs font-bold text-emerald-600">Status: ACTIVE</div>
             <div>
                 <div class="text-xs font-bold mb-1">Monthly Print Usage Limit:</div>
-                <div class="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden"><div id="license-bar" class="h-full bg-indigo-600" style="width: 10%"></div></div>
+                <div class="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden"><div id="license-bar" class="h-full bg-[#5145e5]" style="width: 10%"></div></div>
                 <div id="license-usage-text" class="text-xs text-slate-500 mt-1">0 / 50 Pages printed this month</div>
             </div>
-            <div class="flex gap-2">
-                <input id="license-key-input" placeholder="QP-XXXX-2026" class="flex-1 px-3 py-2 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-xs font-mono">
-                <button onclick="showToast('License key updated!')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Activate</button>
-            </div>
-            <a href="https://wa.me/917217357038?text=Hi%20Abdur%2C%20I%20want%20to%20upgrade%20my%20QuickPrint%20QR%20license." target="_blank" class="block w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold text-center">WhatsApp Support Upgrade (+91 7217357038)</a>
+            <a href="https://wa.me/917217357038?text=Hi%20Abdur%2C%20I%20want%20to%20upgrade%20my%20QuickPrint%20QR%20license." target="_blank" class="block w-full py-2.5 rounded-xl bg-[#5145e5] hover:bg-indigo-700 text-white text-xs font-bold text-center">WhatsApp Support Upgrade (+91 7217357038)</a>
             <button onclick="document.getElementById('license-modal').classList.add('hidden')" class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Done</button>
         </div>
     </div>
 
-    <!-- MODAL: ABOUT & SUPPORT -->
+    <!-- MODAL: ABOUT -->
     <div id="about-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4 no-print">
         <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border dark:border-slate-700 space-y-4">
             <div class="flex justify-between">
-                <div>
-                    <h3 class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">QuickPrint QR</h3>
-                    <p class="text-xs text-slate-500">Version 2.0.0</p>
-                </div>
+                <div><h3 class="text-2xl font-extrabold text-[#5145e5]">QuickPrint QR</h3><p class="text-xs text-slate-500">Version 2.0.0</p></div>
                 <button onclick="document.getElementById('about-modal').classList.add('hidden')"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <p class="text-xs font-bold">Developed by Abdur Rahman, Siddharthnagar</p>
-            <div class="text-xs text-slate-600 dark:text-slate-300 space-y-1 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border dark:border-slate-700">
+            <div class="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border dark:border-slate-700">
                 <p><strong>Support Number:</strong> +91 7217357038</p>
-                <p><strong>WhatsApp Helpdesk:</strong> QuickPrint QR Support</p>
             </div>
             <div class="flex gap-2">
-                <a href="https://wa.me/917217357038?text=Hi%20Abdur%2C%20I%20need%20help%20with%20QuickPrint%20QR." target="_blank" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold text-center">Chat on WhatsApp</a>
+                <a href="https://wa.me/917217357038?text=Hi%20Abdur%2C%20I%20need%20help%20with%20QuickPrint%20QR." target="_blank" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold text-center">Chat on WhatsApp</a>
                 <button onclick="document.getElementById('about-modal').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl border dark:border-slate-600 text-xs font-bold">Close</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL: LOGOUT CONFIRMATION -->
+    <!-- MODAL: PREVIEW JOB -->
+    <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-4 shadow-2xl">
+            <div class="flex justify-between items-center pb-3 border-b dark:border-slate-800">
+                <h3 class="font-bold text-sm">Document Preview</h3>
+                <button onclick="document.getElementById('preview-modal').classList.add('hidden')"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="preview-modal-body" class="py-6 flex flex-wrap justify-center gap-4 max-h-[65vh] overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- MODAL: LOGOUT CONFIRM -->
     <div id="logout-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4 no-print">
         <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl border dark:border-slate-700">
             <h3 class="font-bold text-base">Logout Confirm Karein</h3>
@@ -436,7 +569,7 @@
             </div>
             <div class="p-4 flex gap-2 justify-end border-t dark:border-slate-800">
                 <button onclick="rotateCropper(-90)" class="px-3 py-2 rounded-xl border dark:border-slate-600 text-xs font-bold">↺ Rotate</button>
-                <button onclick="applyCrop()" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Crop & Use Photo</button>
+                <button onclick="applyCrop()" class="px-5 py-2 rounded-xl bg-[#5145e5] text-white text-xs font-bold">Crop & Use Photo</button>
             </div>
         </div>
     </div>
@@ -444,7 +577,6 @@
     <div id="print-area" class="hidden"></div>
 
     <script>
-        // Safe non-module UI helpers so UI ALWAYS works
         if (localStorage.getItem('qp_theme') === 'dark') document.documentElement.classList.add('dark');
         window.toggleTheme = function() {
             const isDark = document.documentElement.classList.toggle('dark');
@@ -463,7 +595,7 @@
                 document.getElementById('tab-panel-' + t).classList.toggle('hidden', t !== tab);
             });
             document.querySelectorAll('.stab').forEach(function(btn) {
-                btn.className = btn.dataset.tab === tab ? "stab px-3 py-2 rounded-t-lg bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600" : "stab px-3 py-2 rounded-t-lg text-slate-500";
+                btn.className = btn.dataset.tab === tab ? "stab px-3 py-2 rounded-t-lg bg-indigo-50 dark:bg-indigo-900/40 text-[#5145e5]" : "stab px-3 py-2 rounded-t-lg text-slate-500";
             });
         };
         window.openLogoutConfirmModal = function() {
@@ -476,7 +608,7 @@
             el.className = (type === 'error' ? 'bg-rose-600' : type === 'success' ? 'bg-emerald-600' : 'bg-slate-900') + ' text-white px-4 py-3 rounded-xl text-xs font-bold shadow-lg fade-in';
             el.textContent = msg;
             box.appendChild(el);
-            setTimeout(function() { el.remove(); }, 3500);
+            setTimeout(function() { el.remove(); }, 3000);
         };
         if (window.lucide) lucide.createIcons();
     </script>
@@ -499,9 +631,9 @@
         let db = null, auth = null, unsubscribeJobs = null, loggedInShopUser = null;
         let currentShopId = new URLSearchParams(location.search).get('shop') || localStorage.getItem('qp_unique_shop_id') || ('SHOP-' + Math.floor(1000 + Math.random() * 9000));
         let isQrCustomerSession = new URLSearchParams(location.search).get('mode') === 'customer';
-        let selectedSize = 'aadhaar', autoPrintEnabled = false, jobsList = [];
+        let selectedSize = 'aadhaar', selectedColor = 'bw', autoPrintEnabled = false, jobsList = [];
         let uploadedFiles = { front: null, back: null, general: null, fileName: '' };
-        let shopRates = { bw_single: 1, bw_double: 1.5, color_single: 5, color_double: 8 };
+        let shopRates = { bw_single: 2, bw_double: 3, color_single: 10, color_double: 15 };
         let cropper = null, activeCropSlot = 'general';
 
         function getCustomerPortalUrl() {
@@ -513,7 +645,7 @@
             const el = document.getElementById('shop-qrcode');
             if (!el || !window.QRCode) return;
             el.innerHTML = '';
-            new QRCode(el, { text: getCustomerPortalUrl(), width: 180, height: 180 });
+            new QRCode(el, { text: getCustomerPortalUrl(), width: 170, height: 170 });
         }
 
         window.openSettingsModal = function() {
@@ -524,28 +656,27 @@
 
         window.saveAllSettings = async function() {
             const cfg = {
-                bw_single: parseFloat(document.getElementById('set-bw-single').value) || 1,
-                bw_double: parseFloat(document.getElementById('set-bw-double').value) || 1.5,
-                color_single: parseFloat(document.getElementById('set-color-single').value) || 5,
-                color_double: parseFloat(document.getElementById('set-color-double').value) || 8,
-                enable_cash: document.getElementById('set-enable-cash').checked,
-                enable_razorpay: document.getElementById('set-enable-razorpay').checked,
-                enable_cashfree: document.getElementById('set-enable-cashfree').checked,
+                bw_single: parseFloat(document.getElementById('set-bw-single').value) || 2,
+                bw_double: parseFloat(document.getElementById('set-bw-double').value) || 3,
+                color_single: parseFloat(document.getElementById('set-color-single').value) || 10,
+                color_double: parseFloat(document.getElementById('set-color-double').value) || 15,
                 printer_bw: document.getElementById('set-printer-bw').value,
                 printer_color: document.getElementById('set-printer-color').value,
                 printer_duplex: document.getElementById('set-printer-duplex').value,
                 razorpay_key: document.getElementById('set-rzp-key').value,
-                cashfree_app: document.getElementById('set-cf-app').value,
-                cashfree_env: document.getElementById('set-cf-env').value
+                cashfree_app: document.getElementById('set-cf-app').value
             };
             shopRates = { bw_single: cfg.bw_single, bw_double: cfg.bw_double, color_single: cfg.color_single, color_double: cfg.color_double };
+            document.getElementById('label-rate-bw').textContent = '₹' + cfg.bw_single + ' / page';
+            document.getElementById('label-rate-color').textContent = '₹' + cfg.color_single + ' / page';
+            calculateEstimate();
             try {
                 if (db && loggedInShopUser) {
                     await setDoc(doc(db, 'artifacts', appId, 'shops', currentShopId, 'config', 'settings'), cfg, { merge: true });
                 }
-            } catch (e) { console.error(e); }
+            } catch (e) {}
             document.getElementById('settings-modal').classList.add('hidden');
-            showToast("Settings & Pricing saved!", "success");
+            showToast("Settings saved!", "success");
         };
 
         async function loadShopSettings() {
@@ -554,16 +685,12 @@
                 const snap = await getDoc(doc(db, 'artifacts', appId, 'shops', currentShopId, 'config', 'settings'));
                 if (snap.exists()) {
                     const d = snap.data();
-                    shopRates = { bw_single: d.bw_single || 1, bw_double: d.bw_double || 1.5, color_single: d.color_single || 5, color_double: d.color_double || 8 };
-                    const setVal = function(id, v) { const el = document.getElementById(id); if (el && v !== undefined) el.value = v; };
-                    setVal('set-bw-single', d.bw_single); setVal('set-bw-double', d.bw_double);
-                    setVal('set-color-single', d.color_single); setVal('set-color-double', d.color_double);
-                    setVal('set-printer-bw', d.printer_bw || ''); setVal('set-printer-color', d.printer_color || '');
-                    setVal('set-printer-duplex', d.printer_duplex || ''); setVal('set-rzp-key', d.razorpay_key || '');
-                    setVal('set-cf-app', d.cashfree_app || '');
+                    shopRates = { bw_single: d.bw_single || 2, bw_double: d.bw_double || 3, color_single: d.color_single || 10, color_double: d.color_double || 15 };
+                    document.getElementById('label-rate-bw').textContent = '₹' + shopRates.bw_single + ' / page';
+                    document.getElementById('label-rate-color').textContent = '₹' + shopRates.color_single + ' / page';
                     calculateEstimate();
                 }
-            } catch (e) { console.warn(e); }
+            } catch (e) {}
         }
 
         window.copyShopLink = function() {
@@ -582,17 +709,30 @@
                 }
             } catch (e) {}
             document.getElementById('display-shop-id').textContent = currentShopId;
+            document.getElementById('nav-shop-id').textContent = currentShopId;
             generateShopQR();
             listenToPrintJobs();
             showToast("Shop ID updated to " + currentShopId, "success");
         };
 
+        window.changeAdminPin = function() {
+            const p = prompt("Enter new 4-digit Admin PIN:", localStorage.getItem('qp_admin_pin') || '1234');
+            if (p && p.trim().length >= 4) {
+                localStorage.setItem('qp_admin_pin', p.trim());
+                document.getElementById('display-admin-pin').textContent = p.trim();
+                showToast("Admin PIN updated!", "success");
+            }
+        };
+
         window.switchMode = function(mode) {
             document.getElementById('view-shop').classList.toggle('hidden', mode !== 'shop');
             document.getElementById('view-customer').classList.toggle('hidden', mode !== 'customer');
-            document.getElementById('nav-shop-controls').classList.toggle('hidden', mode !== 'shop');
-            document.getElementById('nav-customer-controls').classList.toggle('hidden', mode !== 'customer');
-            document.getElementById('nav-customer-controls').classList.toggle('flex', mode === 'customer');
+            document.getElementById('nav-tab-shop').className = mode === 'shop'
+                ? "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-[#5145e5] dark:text-indigo-300 shadow-sm"
+                : "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300";
+            document.getElementById('nav-tab-customer').className = mode === 'customer'
+                ? "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-[#5145e5] dark:text-indigo-300 shadow-sm"
+                : "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300";
             document.getElementById('cust-connected-shop-id').textContent = currentShopId;
             if (mode === 'shop') generateShopQR();
             if (window.lucide) lucide.createIcons();
@@ -601,19 +741,46 @@
         window.selectPrintSize = function(size) {
             selectedSize = size;
             document.querySelectorAll('.size-card').forEach(function(b) {
-                b.className = b.dataset.size === size
-                    ? "size-card p-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 dark:bg-indigo-900/30 text-center text-xs font-bold"
-                    : "size-card p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-center text-xs font-bold";
+                if (b.dataset.size === size) {
+                    b.classList.add('border-[#5145e5]', 'bg-indigo-50/40', 'dark:bg-indigo-900/20');
+                    b.classList.remove('border-slate-200', 'dark:border-slate-700');
+                } else {
+                    b.classList.remove('border-[#5145e5]', 'bg-indigo-50/40', 'dark:bg-indigo-900/20');
+                    b.classList.add('border-slate-200', 'dark:border-slate-700');
+                }
             });
             document.getElementById('aadhaar-upload-box').classList.toggle('hidden', size !== 'aadhaar');
+            document.getElementById('id-tip-box').classList.toggle('hidden', size !== 'aadhaar');
             document.getElementById('general-upload-box').classList.toggle('hidden', size === 'aadhaar');
         };
 
+        window.setColorMode = function(mode) {
+            selectedColor = mode;
+            const bwBtn = document.getElementById('opt-color-bw');
+            const colBtn = document.getElementById('opt-color-color');
+            if (mode === 'bw') {
+                bwBtn.className = "p-3 rounded-xl border-2 border-[#5145e5] bg-indigo-50/40 dark:bg-indigo-900/20 flex items-center gap-2.5 text-left";
+                colBtn.className = "p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 flex items-center gap-2.5 text-left";
+            } else {
+                colBtn.className = "p-3 rounded-xl border-2 border-[#5145e5] bg-indigo-50/40 dark:bg-indigo-900/20 flex items-center gap-2.5 text-left";
+                bwBtn.className = "p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 flex items-center gap-2.5 text-left";
+            }
+            calculateEstimate();
+        };
+
+        window.adjustCopies = function(delta) {
+            const el = document.getElementById('print-copies');
+            let v = parseInt(el.value || '1') + delta;
+            if (v < 1) v = 1;
+            if (v > 50) v = 50;
+            el.value = v;
+            calculateEstimate();
+        };
+
         window.calculateEstimate = function() {
-            const c = (document.getElementById('cust-color') && document.getElementById('cust-color').value) || 'bw';
-            const s = (document.getElementById('cust-side') && document.getElementById('cust-side').value) || 'single';
             const copies = parseInt((document.getElementById('print-copies') && document.getElementById('print-copies').value) || '1');
-            const total = (shopRates[c + '_' + s] || 1) * copies;
+            const rate = selectedColor === 'color' ? shopRates.color_single : shopRates.bw_single;
+            const total = rate * copies;
             const el = document.getElementById('cust-price-estimate');
             if (el) el.textContent = '₹' + total;
             return total;
@@ -652,24 +819,24 @@
                 document.getElementById('general-file-info').textContent = '✓ Cropped: ' + uploadedFiles.fileName;
             }
             closeCropModal();
-            showToast("Photo cropped successfully!", "success");
+            showToast("Photo cropped!", "success");
         };
 
         window.submitPrintJob = async function() {
             if (selectedSize === 'aadhaar' && !uploadedFiles.front && !uploadedFiles.back) {
-                showToast("Pehle Front ya Back photo select karke crop karein!", "error"); return;
+                showToast("Pehle Front ya Back photo upload karein!", "error"); return;
             }
             if (selectedSize !== 'aadhaar' && !uploadedFiles.general) {
                 showToast("Pehle photo select karke crop karein!", "error"); return;
             }
             try {
-                const job = {
+                await addDoc(collection(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs'), {
                     shopId: currentShopId,
                     customerName: document.getElementById('cust-name').value.trim() || 'Customer',
                     sizeType: selectedSize,
-                    colorMode: document.getElementById('cust-color').value,
-                    sideMode: document.getElementById('cust-side').value,
+                    colorMode: selectedColor,
                     copies: parseInt(document.getElementById('print-copies').value || '1'),
+                    paper: document.getElementById('cust-paper').value,
                     note: document.getElementById('cust-note').value.trim(),
                     price: calculateEstimate(),
                     status: 'pending',
@@ -677,13 +844,20 @@
                     backImg: uploadedFiles.back || '',
                     generalImg: uploadedFiles.general || '',
                     createdAt: Date.now()
-                };
-                await addDoc(collection(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs'), job);
+                });
                 document.getElementById('customer-status-tracker').classList.remove('hidden');
                 showToast("Document Shop PC par bhej diya gaya!", "success");
-            } catch (err) {
-                showToast("Error: " + err.message, "error");
-            }
+            } catch (err) { showToast(err.message, "error"); }
+        };
+
+        window.createDemoJob = async function() {
+            try {
+                await addDoc(collection(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs'), {
+                    shopId: currentShopId, customerName: 'Customer', sizeType: 'a4', colorMode: 'bw',
+                    copies: 1, price: 5, status: 'pending', createdAt: Date.now()
+                });
+                showToast("Demo job added!", "success");
+            } catch (e) { showToast(e.message, "error"); }
         };
 
         window.handleEmailRegister = async function(e) {
@@ -747,7 +921,7 @@
 
         window.toggleAutoPrint = function() {
             autoPrintEnabled = document.getElementById('toggle-auto-print').checked;
-            document.getElementById('auto-print-status').textContent = autoPrintEnabled ? "ACTIVE: Auto-print enabled!" : "Manual approval required.";
+            document.getElementById('auto-print-status').textContent = autoPrintEnabled ? "ACTIVE: Auto-print enabled!" : "Manual PC approval required before printing.";
         };
 
         function listenToPrintJobs() {
@@ -757,7 +931,7 @@
                     jobsList = snap.docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); }).sort(function(a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
                     renderQueue();
                 });
-            } catch (e) { console.warn(e); }
+            } catch (e) {}
         }
 
         function renderQueue() {
@@ -772,62 +946,84 @@
 
             const box = document.getElementById('print-queue-list');
             if (!jobsList.length) {
-                box.innerHTML = '<div class="p-12 text-center text-sm text-slate-500">Abhi koi print request nahi hai.</div>';
+                box.innerHTML = '<div class="p-12 text-center text-sm text-slate-400">Abhi koi print request nahi hai.</div>';
                 return;
             }
             box.innerHTML = jobsList.map(function(j) {
-                return '<div class="p-4 flex items-center justify-between gap-3 flex-wrap">' +
-                    '<div>' +
-                    '<div class="font-bold text-sm">' + j.customerName + ' <span class="text-[11px] px-2 py-0.5 rounded-full ' + (j.status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800') + '">' + j.status + '</span></div>' +
-                    '<div class="text-xs text-slate-500 mt-0.5">' + (j.sizeType || 'doc').toUpperCase() + ' • ' + (j.colorMode || 'bw').toUpperCase() + ' • ' + (j.sideMode || 'single').toUpperCase() + ' • ' + (j.copies || 1) + ' Copy • ₹' + (j.price || 0) + '</div>' +
+                const time = j.createdAt ? new Date(j.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+                const badge = j.status === 'pending'
+                    ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">Pending Approval</span>'
+                    : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Printed</span>';
+                return '<div class="px-5 py-4 flex items-center justify-between gap-3 flex-wrap hover:bg-slate-50/70 dark:hover:bg-slate-800/40">' +
+                    '<div class="flex items-center gap-3">' +
+                        '<div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-[#5145e5] flex items-center justify-center shrink-0"><i data-lucide="file-text" class="w-5 h-5"></i></div>' +
+                        '<div>' +
+                            '<div class="flex items-center gap-2 flex-wrap"><span class="font-bold text-sm">' + (j.customerName || 'Customer') + '</span>' + badge + '<span class="text-[11px] text-slate-400">• ' + time + '</span></div>' +
+                            '<div class="text-xs text-slate-500 mt-0.5">' + (j.sizeType || 'A4 Document').toUpperCase() + ' • ' + (j.colorMode || 'B&W').toUpperCase() + ' • ' + (j.copies || 1) + ' Copy</div>' +
+                        '</div>' +
                     '</div>' +
-                    '<div class="flex gap-2">' +
-                    '<button onclick="approveAndPrint(\'' + j.id + '\')" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Approve & Print</button>' +
-                    '<button onclick="deleteJob(\'' + j.id + '\')" class="px-2.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">Delete</button>' +
+                    '<div class="flex items-center gap-2.5">' +
+                        '<span class="font-extrabold text-sm mr-1">₹' + (j.price || 0) + '</span>' +
+                        '<button onclick="previewJob(\'' + j.id + '\')" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold flex items-center gap-1 hover:bg-slate-100"><i data-lucide="eye" class="w-3.5 h-3.5"></i> Preview</button>' +
+                        '<button onclick="approveAndPrint(\'' + j.id + '\')" class="px-3.5 py-1.5 rounded-lg bg-[#5145e5] hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Approve & Print</button>' +
+                        '<button onclick="deleteJob(\'' + j.id + '\')" class="p-1.5 text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>' +
                     '</div>' +
-                    '</div>';
+                '</div>';
             }).join('');
+            if (window.lucide) lucide.createIcons();
         }
+
+        window.previewJob = function(id) {
+            const job = jobsList.find(function(j) { return j.id === id; });
+            if (!job) return;
+            const body = document.getElementById('preview-modal-body');
+            if (job.frontImg || job.backImg) {
+                body.innerHTML = (job.frontImg ? '<img src="' + job.frontImg + '" class="max-h-60 rounded-xl border">' : '') +
+                                 (job.backImg ? '<img src="' + job.backImg + '" class="max-h-60 rounded-xl border">' : '');
+            } else if (job.generalImg) {
+                body.innerHTML = '<img src="' + job.generalImg + '" class="max-h-96 rounded-xl border">';
+            } else {
+                body.innerHTML = '<p class="text-xs text-slate-500 py-8">Demo job — koi image attached nahi hai.</p>';
+            }
+            document.getElementById('preview-modal').classList.remove('hidden');
+        };
 
         window.approveAndPrint = async function(id) {
             const job = jobsList.find(function(j) { return j.id === id; });
             if (!job) return;
             await updateDoc(doc(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs', id), { status: 'printed' });
             const printArea = document.getElementById('print-area');
-            if (job.sizeType === 'aadhaar') {
+            if (job.sizeType === 'aadhaar' && (job.frontImg || job.backImg)) {
                 printArea.innerHTML = (job.frontImg ? '<img src="' + job.frontImg + '" style="width:85.6mm;height:54mm;margin:5mm;">' : '') +
                                       (job.backImg ? '<img src="' + job.backImg + '" style="width:85.6mm;height:54mm;margin:5mm;">' : '');
-            } else {
+            } else if (job.generalImg) {
                 printArea.innerHTML = '<img src="' + job.generalImg + '" style="max-width:100%;">';
+            } else {
+                printArea.innerHTML = '<div style="padding:40px;font-family:sans-serif;"><h2>QuickPrint QR - ' + (job.customerName || 'Customer') + '</h2><p>Size: ' + job.sizeType + ' | Copies: ' + job.copies + '</p></div>';
             }
             printArea.classList.remove('hidden');
-            setTimeout(function() {
-                window.print();
-                printArea.classList.add('hidden');
-            }, 300);
+            setTimeout(function() { window.print(); printArea.classList.add('hidden'); }, 300);
         };
 
         window.deleteJob = function(id) {
             return deleteDoc(doc(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs', id));
         };
-
         window.clearCompletedJobs = async function() {
             const done = jobsList.filter(function(x) { return x.status === 'printed'; });
             for (const j of done) await deleteJob(j.id);
         };
 
-        // Safe Firebase Init
+        // Init Firebase
         try {
             const app = getApps().length ? getApps()[0] : initializeApp(DEFAULT_CLOUD_CONFIG);
             db = getFirestore(app);
             auth = getAuth(app);
+            document.getElementById('display-admin-pin').textContent = localStorage.getItem('qp_admin_pin') || '1234';
 
-            setPersistence(auth, browserLocalPersistence).catch(function(e) { console.warn(e); }).finally(function() {
+            setPersistence(auth, browserLocalPersistence).catch(function() {}).finally(function() {
                 onAuthStateChanged(auth, async function(user) {
                     if (isQrCustomerSession) {
-                        if (!user) {
-                            try { await signInAnonymously(auth); } catch (e) {}
-                        }
+                        if (!user) { try { await signInAnonymously(auth); } catch (e) {} }
                         await loadShopSettings();
                         document.getElementById('auth-gate-screen').classList.add('hidden');
                         document.getElementById('main-app-shell').classList.remove('hidden');
@@ -836,14 +1032,18 @@
                     }
                     if (user && !user.isAnonymous) {
                         loggedInShopUser = user;
+                        let shopName = user.displayName || 'Shop Admin';
                         try {
                             const snap = await getDoc(doc(db, 'artifacts', appId, 'shop_owners', user.uid));
                             if (snap.exists() && snap.data().shopId) currentShopId = snap.data().shopId;
-                            else await setDoc(doc(db, 'artifacts', appId, 'shop_owners', user.uid), { shopId: currentShopId, shopName: user.displayName || 'Shop Admin' }, { merge: true });
-                            document.getElementById('standee-shop-title').textContent = (snap.exists() && snap.data().shopName) || user.displayName || 'Print Shop';
-                        } catch (e) { console.warn(e); }
+                            else await setDoc(doc(db, 'artifacts', appId, 'shop_owners', user.uid), { shopId: currentShopId, shopName }, { merge: true });
+                            if (snap.exists() && snap.data().shopName) shopName = snap.data().shopName;
+                        } catch (e) {}
                         localStorage.setItem('qp_unique_shop_id', currentShopId);
                         document.getElementById('display-shop-id').textContent = currentShopId;
+                        document.getElementById('nav-shop-id').textContent = currentShopId;
+                        document.getElementById('nav-owner-name').textContent = shopName;
+                        document.getElementById('standee-shop-title').textContent = shopName;
                         await loadShopSettings();
                         document.getElementById('auth-gate-screen').classList.add('hidden');
                         document.getElementById('main-app-shell').classList.remove('hidden');
@@ -857,7 +1057,6 @@
                 });
             });
         } catch (err) {
-            console.error("Firebase Init Error:", err);
             showToast("Firebase offline mode", "error");
         }
     </script>
