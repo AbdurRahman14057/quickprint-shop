@@ -8,6 +8,12 @@
     <script>tailwind.config = { darkMode: 'class' }</script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+    </script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
@@ -360,7 +366,7 @@
                     <label class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#5145e5] rounded-xl p-6 text-center cursor-pointer flex flex-col items-center justify-center min-h-[120px] transition-colors">
                         <input type="file" accept="image/*,application/pdf" class="hidden" onchange="openCropperFromFile(event, 'general')">
                         <i data-lucide="upload-cloud" class="w-7 h-7 text-indigo-400 mb-1.5"></i>
-                        <span id="general-file-info" class="text-xs font-bold">Photo (Auto-Crop) ya PDF Select Karein</span>
+                        <span id="general-file-info" class="text-xs font-bold">Photo (Auto-Crop) ya PDF Select Karein<br><span class="text-[10px] text-slate-400 font-normal">PDF: 1–10 page ₹5/page • 11+ page ₹3/page</span></span>
                     </label>
                 </div>
             </div>
@@ -629,7 +635,7 @@
         let currentShopId = new URLSearchParams(location.search).get('shop') || localStorage.getItem('qp_unique_shop_id') || ('SHOP-' + Math.floor(1000 + Math.random() * 9000));
         let isQrCustomerSession = new URLSearchParams(location.search).get('mode') === 'customer';
         let selectedSize = 'aadhaar', selectedColor = 'bw', autoPrintEnabled = false, jobsList = [];
-        let uploadedFiles = { front: null, back: null, general: null, fileName: '' };
+        let uploadedFiles = { front: null, back: null, general: null, fileName: '', isPdf: false, pdfPages: 1 };
         let shopRates = { bw_single: 2, bw_double: 3, color_single: 10, color_double: 15 };
         let cropper = null, activeCropSlot = 'general';
 
@@ -765,6 +771,7 @@
             document.getElementById('aadhaar-upload-box').classList.toggle('hidden', size !== 'aadhaar');
             document.getElementById('id-tip-box').classList.toggle('hidden', size !== 'aadhaar');
             document.getElementById('general-upload-box').classList.toggle('hidden', size === 'aadhaar');
+            calculateEstimate();
         };
 
         window.setColorMode = function(mode) {
@@ -792,22 +799,63 @@
 
         window.calculateEstimate = function() {
             const copies = parseInt((document.getElementById('print-copies') && document.getElementById('print-copies').value) || '1');
-            const rate = selectedColor === 'color' ? shopRates.color_single : shopRates.bw_single;
-            const total = rate * copies;
+            let total = 0;
+
+            if (selectedSize !== 'aadhaar' && uploadedFiles.isPdf) {
+                const pages = uploadedFiles.pdfPages || 1;
+                // 10 page tak ₹5/page, 10 se zyada (11+) par ₹3/page
+                const perPageRate = pages > 10 ? 3 : 5;
+                total = pages * perPageRate * copies;
+            } else {
+                const rate = selectedColor === 'color' ? shopRates.color_single : shopRates.bw_single;
+                total = rate * copies;
+            }
+
             const el = document.getElementById('cust-price-estimate');
             if (el) el.textContent = '₹' + total;
             return total;
         };
 
-        window.openCropperFromFile = function(event, slot) {
+        window.openCropperFromFile = async function(event, slot) {
             const file = event.target.files[0];
             if (!file) return;
             activeCropSlot = slot;
             uploadedFiles.fileName = file.name;
+
+            // PDF handling: No Cropper, Auto Page Count + Save DataURL
             if (file.type === 'application/pdf') {
-                document.getElementById('general-file-info').textContent = 'PDF Ready: ' + file.name;
+                uploadedFiles.isPdf = true;
+                const infoEl = document.getElementById('general-file-info');
+                infoEl.textContent = '⏳ PDF pages count ho rahe hain...';
+
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    if (window.pdfjsLib) {
+                        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                        uploadedFiles.pdfPages = pdf.numPages || 1;
+                    } else {
+                        uploadedFiles.pdfPages = 1;
+                    }
+                } catch (err) {
+                    console.warn('PDF count error:', err);
+                    uploadedFiles.pdfPages = 1;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    uploadedFiles.general = e.target.result; // base64 PDF
+                    const rate = uploadedFiles.pdfPages > 10 ? 3 : 5;
+                    infoEl.innerHTML = '✓ PDF Ready: <strong>' + file.name + '</strong><br><span class="text-[#5145e5] font-bold">' + uploadedFiles.pdfPages + ' Pages × ₹' + rate + '/page</span>';
+                    calculateEstimate();
+                    showToast('PDF ready! Total ' + uploadedFiles.pdfPages + ' pages.', 'success');
+                };
+                reader.readAsDataURL(file);
                 return;
             }
+
+            // Image handling: Open Cropper.js
+            uploadedFiles.isPdf = false;
+            uploadedFiles.pdfPages = 1;
             const reader = new FileReader();
             reader.onload = function(e) {
                 const img = document.getElementById('crop-image-target');
@@ -818,6 +866,7 @@
             };
             reader.readAsDataURL(file);
         };
+
         window.rotateCropper = function(deg) { if (cropper) cropper.rotate(deg); };
         window.closeCropModal = function() { document.getElementById('crop-modal').classList.add('hidden'); };
         window.applyCrop = function() {
@@ -832,6 +881,7 @@
                 document.getElementById('general-file-info').textContent = '✓ Cropped: ' + uploadedFiles.fileName;
             }
             closeCropModal();
+            calculateEstimate();
             showToast("Photo cropped!", "success");
         };
 
@@ -840,7 +890,7 @@
                 showToast("Pehle Front ya Back photo upload karein!", "error"); return;
             }
             if (selectedSize !== 'aadhaar' && !uploadedFiles.general) {
-                showToast("Pehle photo select karke crop karein!", "error"); return;
+                showToast("Pehle PDF ya Photo upload karein!", "error"); return;
             }
             try {
                 await addDoc(collection(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs'), {
@@ -852,6 +902,9 @@
                     paper: document.getElementById('cust-paper').value,
                     note: document.getElementById('cust-note').value.trim(),
                     price: calculateEstimate(),
+                    isPdf: !!uploadedFiles.isPdf,
+                    pdfPages: uploadedFiles.pdfPages || 1,
+                    fileName: uploadedFiles.fileName || '',
                     status: 'pending',
                     frontImg: uploadedFiles.front || '',
                     backImg: uploadedFiles.back || '',
@@ -967,12 +1020,13 @@
                 const badge = j.status === 'pending'
                     ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">Pending Approval</span>'
                     : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Printed</span>';
+                const pdfInfo = j.isPdf ? ' • PDF (' + (j.pdfPages || 1) + ' Pages)' : '';
                 return '<div class="px-5 py-4 flex items-center justify-between gap-3 flex-wrap hover:bg-slate-50/70 dark:hover:bg-slate-800/40">' +
                     '<div class="flex items-center gap-3">' +
                         '<div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-[#5145e5] flex items-center justify-center shrink-0"><i data-lucide="file-text" class="w-5 h-5"></i></div>' +
                         '<div>' +
                             '<div class="flex items-center gap-2 flex-wrap"><span class="font-bold text-sm">' + (j.customerName || 'Customer') + '</span>' + badge + '<span class="text-[11px] text-slate-400">• ' + time + '</span></div>' +
-                            '<div class="text-xs text-slate-500 mt-0.5">' + (j.sizeType || 'A4 Document').toUpperCase() + ' • ' + (j.colorMode || 'B&W').toUpperCase() + ' • ' + (j.copies || 1) + ' Copy</div>' +
+                            '<div class="text-xs text-slate-500 mt-0.5">' + (j.sizeType || 'A4 Document').toUpperCase() + pdfInfo + ' • ' + (j.colorMode || 'B&W').toUpperCase() + ' • ' + (j.copies || 1) + ' Copy</div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="flex items-center gap-2.5">' +
@@ -990,13 +1044,15 @@
             const job = jobsList.find(function(j) { return j.id === id; });
             if (!job) return;
             const body = document.getElementById('preview-modal-body');
-            if (job.frontImg || job.backImg) {
+            if (job.isPdf && job.generalImg) {
+                body.innerHTML = '<iframe src="' + job.generalImg + '" class="w-full h-[55vh] rounded-xl border"></iframe>';
+            } else if (job.frontImg || job.backImg) {
                 body.innerHTML = (job.frontImg ? '<img src="' + job.frontImg + '" class="max-h-60 rounded-xl border">' : '') +
                                  (job.backImg ? '<img src="' + job.backImg + '" class="max-h-60 rounded-xl border">' : '');
             } else if (job.generalImg) {
                 body.innerHTML = '<img src="' + job.generalImg + '" class="max-h-96 rounded-xl border">';
             } else {
-                body.innerHTML = '<p class="text-xs text-slate-500 py-8">Demo job — koi image attached nahi hai.</p>';
+                body.innerHTML = '<p class="text-xs text-slate-500 py-8">Demo job — koi file attached nahi hai.</p>';
             }
             document.getElementById('preview-modal').classList.remove('hidden');
         };
@@ -1005,6 +1061,13 @@
             const job = jobsList.find(function(j) { return j.id === id; });
             if (!job) return;
             await updateDoc(doc(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs', id), { status: 'printed' });
+            if (job.isPdf && job.generalImg) {
+                const win = window.open();
+                if (win) {
+                    win.document.write('<iframe src="' + job.generalImg + '" style="width:100%;height:100vh;border:0;"></iframe>');
+                }
+                return;
+            }
             const printArea = document.getElementById('print-area');
             if (job.sizeType === 'aadhaar' && (job.frontImg || job.backImg)) {
                 printArea.innerHTML = (job.frontImg ? '<img src="' + job.frontImg + '" style="width:85.6mm;height:54mm;margin:5mm;">' : '') +
@@ -1033,7 +1096,6 @@
             auth = getAuth(app);
             document.getElementById('display-admin-pin').textContent = localStorage.getItem('qp_admin_pin') || '1234';
 
-            // If QR scan mode, show customer-only UI immediately
             if (isQrCustomerSession) {
                 document.getElementById('auth-gate-screen').classList.add('hidden');
                 document.getElementById('main-app-shell').classList.remove('hidden');
