@@ -72,11 +72,11 @@
                 </form>
 
                 <form id="form-shop-register" onsubmit="handleEmailRegister(event)" class="hidden space-y-3.5">
-                    <div class="text-center"><h1 class="text-xl font-extrabold dark:text-white">Nayi Shop Register Karein</h1></div>
+                    <div class="text-center"><h1 class="text-xl font-extrabold dark:text-white">Register a New Shop</h1></div>
                     <input type="text" id="reg-shop-name" required placeholder="Shop / Owner Name" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
                     <input type="email" id="reg-email" required placeholder="Email Address" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
-                    <input type="password" id="reg-password" required minlength="6" placeholder="Password (Min 6 chars)" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
-                    <input type="text" id="reg-hint" required placeholder="Password Hint (Bhoolne par kaam aayega)" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
+                    <input type="password" id="reg-password" required minlength="6" placeholder="Password (Min 6 characters)" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
+                    <input type="text" id="reg-hint" required placeholder="Password Hint (Useful if forgotten)" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
                     <button type="submit" id="btn-email-register" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">Create Shop Account</button>
                 </form>
 
@@ -84,7 +84,7 @@
                     <h1 class="text-lg font-extrabold text-center dark:text-white">Password Hint & Reset</h1>
                     <input type="email" id="forgot-email" placeholder="Registered Email Address" class="w-full px-4 py-2.5 rounded-xl border dark:border-slate-700 dark:bg-slate-800 text-sm">
                     <div id="recovered-hint-box" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-300 text-xs">
-                        <span class="font-bold block">💡 Aapka Saved Hint:</span>
+                        <span class="font-bold block">💡 Your Saved Hint:</span>
                         <p id="recovered-hint-text" class="font-bold text-sm"></p>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
@@ -97,7 +97,7 @@
                 <div id="auth-google-divider-section" class="mt-5">
                     <div class="relative flex py-2 items-center">
                         <div class="flex-grow border-t border-slate-200 dark:border-slate-700"></div>
-                        <span class="mx-3 text-[11px] font-semibold text-slate-400">YA PHIR</span>
+                        <span class="mx-3 text-[11px] font-semibold text-slate-400">OR</span>
                         <div class="flex-grow border-t border-slate-200 dark:border-slate-700"></div>
                     </div>
                     <button type="button" onclick="signInWithGoogleAccount()" class="mt-2 w-full py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 font-bold text-xs flex items-center justify-center gap-2">
@@ -180,7 +180,7 @@
                             <h2 class="text-sm font-bold text-slate-800 dark:text-white">Connected Shop Printer</h2>
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Ready</span>
                         </div>
-                        <p class="text-xs text-slate-500">Apna default printer chunein taaki Approve karte hi print dialog khul jaye.</p>
+                        <p class="text-xs text-slate-500">Select your default printer so the print dialog opens automatically when you approve a job.</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
@@ -275,7 +275,7 @@
                         </div>
                     </div>
                     <div id="print-queue-list" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-[600px] overflow-y-auto">
-                        <div class="p-12 text-center text-sm text-slate-400">Abhi koi print request nahi hai.</div>
+                        <div class="p-12 text-center text-sm text-slate-400">No print requests yet.</div>
                     </div>
                 </div>
             </div>
@@ -302,18 +302,18 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold mb-1.5 text-slate-700 dark:text-slate-300">Aapka Naam (Customer Name)</label>
+                    <label class="block text-xs font-bold mb-1.5 text-slate-700 dark:text-slate-300">Your Name (Customer Name)</label>
                     <input type="text" id="cust-name" placeholder="e.g. Rahul Kumar" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 text-sm outline-none focus:border-[#5145e5]">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold mb-2 text-slate-700 dark:text-slate-300">Print Size & Type Chunein (Select Size)</label>
+                    <label class="block text-xs font-bold mb-2 text-slate-700 dark:text-slate-300">Select Print Size & Type</label>
                     <div class="grid grid-cols-2 gap-2.5">
                         <button type="button" onclick="selectPrintSize('aadhaar')" data-size="aadhaar" class="size-card relative p-3 rounded-xl border-2 border-[#5145e5] bg-indigo-50/40 dark:bg-indigo-900/20 text-left transition-all">
                             <span class="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-[#5145e5] text-white text-[9px] font-bold">Popular</span>
                             <div class="text-base mb-1">🪪</div>
                             <div class="text-xs font-bold">Aadhaar / ID Card</div>
-                            <div class="text-[10px] text-slate-500">Both Side Smart Card Size</div>
+                            <div class="text-[10px] text-slate-500">Both Sides Smart Card Size</div>
                         </button>
                         <button type="button" onclick="selectPrintSize('a4')" data-size="a4" class="size-card relative p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-left transition-all">
                             <span class="absolute top-2 right-2 text-slate-400 text-[9px] font-semibold">Standard</span>
@@ -338,7 +338,7 @@
 
                 <div id="id-tip-box" class="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 text-[11px] text-amber-800 dark:text-amber-300 font-medium flex gap-2">
                     <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-amber-500"></i>
-                    <span>Aadhaar / PAN / Voter ID ke liye Front aur Back dono photo upload karein. Shop ke PC par ye automatic card size (85.6mm x 54mm) mein set ho jayega!</span>
+                    <span>Upload both Front and Back photos for Aadhaar / PAN / Voter ID. It will automatically be formatted to standard card size (85.6mm x 54mm) on the shop PC!</span>
                 </div>
 
                 <div id="aadhaar-upload-box" class="grid grid-cols-2 gap-3">
@@ -366,7 +366,7 @@
                     <label class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#5145e5] rounded-xl p-6 text-center cursor-pointer flex flex-col items-center justify-center min-h-[120px] transition-colors">
                         <input type="file" accept="image/*,application/pdf" class="hidden" onchange="openCropperFromFile(event, 'general')">
                         <i data-lucide="upload-cloud" class="w-7 h-7 text-indigo-400 mb-1.5"></i>
-                        <span id="general-file-info" class="text-xs font-bold">Photo (Auto-Crop) ya PDF Select Karein<br><span class="text-[10px] text-slate-400 font-normal">PDF: 1–10 page ₹5/page • 11+ page ₹3/page</span></span>
+                        <span id="general-file-info" class="text-xs font-bold">Select Photo (Auto-Crop) or PDF<br><span class="text-[10px] text-slate-400 font-normal">PDF: 1–10 pages ₹5/page • 11+ pages ₹3/page</span></span>
                     </label>
                 </div>
             </div>
@@ -417,8 +417,8 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold mb-1.5 text-slate-700 dark:text-slate-300">Shopkeeper ke liye Note (Optional)</label>
-                    <input type="text" id="cust-note" placeholder="e.g. lamination bhi kar dena bhaiya" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 text-xs outline-none focus:border-[#5145e5]">
+                    <label class="block text-xs font-bold mb-1.5 text-slate-700 dark:text-slate-300">Note for Shopkeeper (Optional)</label>
+                    <input type="text" id="cust-note" placeholder="e.g. Please laminate this as well" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 text-xs outline-none focus:border-[#5145e5]">
                 </div>
             </div>
 
@@ -433,7 +433,7 @@
             </div>
 
             <div id="customer-status-tracker" class="hidden p-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 text-center text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                ✓ Document Shop PC par pahunch gaya hai!
+                ✓ Document successfully sent to the shop PC!
             </div>
         </main>
 
@@ -551,8 +551,8 @@
     <!-- MODAL: LOGOUT CONFIRM -->
     <div id="logout-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4 no-print">
         <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl border dark:border-slate-700">
-            <h3 class="font-bold text-base">Logout Confirm Karein</h3>
-            <p class="text-xs text-slate-500 mt-1.5 mb-5">Kya aap sach mein apne Shop Account se logout karna chahte hain?</p>
+            <h3 class="font-bold text-base">Confirm Logout</h3>
+            <p class="text-xs text-slate-500 mt-1.5 mb-5">Are you sure you want to log out of your Shop Account?</p>
             <div class="flex gap-2">
                 <button onclick="document.getElementById('logout-confirm-modal').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">Cancel</button>
                 <button onclick="confirmLogoutAccount()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-rose-600 text-white">Yes, Logout</button>
@@ -714,7 +714,7 @@
         };
 
         window.switchOrEditShopId = async function() {
-            const v = prompt("Naya Shop ID dalein:", currentShopId);
+            const v = prompt("Enter a new Shop ID:", currentShopId);
             if (!v || v.trim().length < 3) return;
             currentShopId = v.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
             localStorage.setItem('qp_unique_shop_id', currentShopId);
@@ -803,7 +803,7 @@
 
             if (selectedSize !== 'aadhaar' && uploadedFiles.isPdf) {
                 const pages = uploadedFiles.pdfPages || 1;
-                // 10 page tak ₹5/page, 10 se zyada (11+) par ₹3/page
+                // ₹5/page up to 10 pages, ₹3/page for more than 10 pages (11+)
                 const perPageRate = pages > 10 ? 3 : 5;
                 total = pages * perPageRate * copies;
             } else {
@@ -826,7 +826,7 @@
             if (file.type === 'application/pdf') {
                 uploadedFiles.isPdf = true;
                 const infoEl = document.getElementById('general-file-info');
-                infoEl.textContent = '⏳ PDF pages count ho rahe hain...';
+                infoEl.textContent = '⏳ Counting PDF pages...';
 
                 try {
                     const arrayBuffer = await file.arrayBuffer();
@@ -887,10 +887,10 @@
 
         window.submitPrintJob = async function() {
             if (selectedSize === 'aadhaar' && !uploadedFiles.front && !uploadedFiles.back) {
-                showToast("Pehle Front ya Back photo upload karein!", "error"); return;
+                showToast("Please upload the Front or Back photo first!", "error"); return;
             }
             if (selectedSize !== 'aadhaar' && !uploadedFiles.general) {
-                showToast("Pehle PDF ya Photo upload karein!", "error"); return;
+                showToast("Please upload a PDF or Photo first!", "error"); return;
             }
             try {
                 await addDoc(collection(db, 'artifacts', appId, 'shops', currentShopId, 'print_jobs'), {
@@ -912,7 +912,7 @@
                     createdAt: Date.now()
                 });
                 document.getElementById('customer-status-tracker').classList.remove('hidden');
-                showToast("Document Shop PC par bhej diya gaya!", "success");
+                showToast("Document sent to the shop PC!", "success");
             } catch (err) { showToast(err.message, "error"); }
         };
 
@@ -948,7 +948,7 @@
                 await setPersistence(auth, browserLocalPersistence);
                 await signInWithEmailAndPassword(auth, document.getElementById('login-email').value.trim(), document.getElementById('login-password').value);
                 showToast("Login successful!", "success");
-            } catch (err) { showToast("Galat Email ya Password!", "error"); }
+            } catch (err) { showToast("Invalid Email or Password!", "error"); }
         };
 
         window.signInWithGoogleAccount = async function() {
@@ -960,21 +960,21 @@
 
         window.checkSavedPasswordHint = async function() {
             const email = document.getElementById('forgot-email').value.trim().toLowerCase();
-            if (!email) return showToast("Email dalein!", "error");
+            if (!email) return showToast("Please enter your email!", "error");
             try {
                 if (!auth.currentUser) await signInAnonymously(auth);
                 const snap = await getDoc(doc(db, 'artifacts', appId, 'password_hints', email));
-                document.getElementById('recovered-hint-text').textContent = snap.exists() ? snap.data().hint : "Is email ke liye hint nahi mila.";
+                document.getElementById('recovered-hint-text').textContent = snap.exists() ? snap.data().hint : "No hint found for this email.";
                 document.getElementById('recovered-hint-box').classList.remove('hidden');
             } catch (e) { showToast(e.message, "error"); }
         };
 
         window.sendPasswordResetEmailLink = async function() {
             const email = document.getElementById('forgot-email').value.trim();
-            if (!email) return showToast("Email dalein!", "error");
+            if (!email) return showToast("Please enter your email!", "error");
             try {
                 await sendPasswordResetEmail(auth, email);
-                showToast("Reset link email par bhej diya gaya!", "success");
+                showToast("Reset link sent to your email!", "success");
             } catch (e) { showToast(e.message, "error"); }
         };
 
@@ -982,7 +982,7 @@
             document.getElementById('logout-confirm-modal').classList.add('hidden');
             if (unsubscribeJobs) unsubscribeJobs();
             try { await signOut(auth); } catch (e) {}
-            showToast("Logout ho gaya!", "success");
+            showToast("Logged out successfully!", "success");
         };
 
         window.toggleAutoPrint = function() {
@@ -1012,7 +1012,7 @@
 
             const box = document.getElementById('print-queue-list');
             if (!jobsList.length) {
-                box.innerHTML = '<div class="p-12 text-center text-sm text-slate-400">Abhi koi print request nahi hai.</div>';
+                box.innerHTML = '<div class="p-12 text-center text-sm text-slate-400">No print requests yet.</div>';
                 return;
             }
             box.innerHTML = jobsList.map(function(j) {
@@ -1052,7 +1052,7 @@
             } else if (job.generalImg) {
                 body.innerHTML = '<img src="' + job.generalImg + '" class="max-h-96 rounded-xl border">';
             } else {
-                body.innerHTML = '<p class="text-xs text-slate-500 py-8">Demo job — koi file attached nahi hai.</p>';
+                body.innerHTML = '<p class="text-xs text-slate-500 py-8">Demo job — no file attached.</p>';
             }
             document.getElementById('preview-modal').classList.remove('hidden');
         };
